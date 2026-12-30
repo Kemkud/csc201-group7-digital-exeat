@@ -138,7 +138,7 @@ Run both from this folder. They should end with `179 checks passed, 0 failed.` a
 
 ## Host it
 
-The site runs on the free plan of Cloudflare Workers. With Node.js installed, type in this folder:
+The site runs on the free plan of Cloudflare Workers. With Node.js installed, open a terminal in this folder. On Windows use Command Prompt, because PowerShell often blocks `npx`. Then type:
 
 ```
 npx wrangler login
