@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Digital Exeat, a class project by CSC 201 Group 7</title>
+  <meta name="description" content="Ask for an exeat on your phone, and show one code at the gate. A class project written in C by CSC 201, Group 7.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#dfe5ec">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="home">
+  <svg class="ink" width="0" height="0" aria-hidden="true"><filter id="ink" x="-4%" y="-8%" width="108%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".045 .07" numOctaves="3" seed="11" result="patches"/><feColorMatrix in="patches" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -5 3.95" result="worn"/><feComposite in="SourceGraphic" in2="worn" operator="in" result="print"/><feTurbulence type="turbulence" baseFrequency=".75" numOctaves="1" seed="3" result="fibres"/><feDisplacementMap in="print" in2="fibres" scale="1.7"/></filter></svg>
+
+  <header class="head"><b>Digital Exeat</b><a href="/app">Log in</a></header>
+
+  <main>
+    <section class="hero">
+      <div class="pitch">
+        <h1>Get your exeat on your phone</h1>
+        <p>Ask from your room. Your warden answers online, your guardian is told the dates, and the gate scans one code.</p>
+        <div class="buttons">
+          <a class="button big" href="/practice">Try it with made-up students</a>
+        </div>
+        <p class="note">You get a practice copy that nobody else sees. It needs no account.</p>
+      </div>
+
+      <div class="fan" role="img" aria-label="An exeat pass for Aisha Bello, stamped Approved, with a QR code and the PIN 317 619. Pink, green and yellow copies lie under it.">
+        <div class="sheet yellow"></div>
+        <div class="sheet green"></div>
+        <div class="sheet pink"></div>
+        <div class="slip sheet white" aria-hidden="true">
+          <header><h2>Exeat pass</h2><span class="serial">No. 000010</span></header>
+          <p class="who">Aisha Bello</p>
+          <p class="id">CSC/24/0101, Hall 2</p>
+          <dl class="lines">
+            <div><dt>To</dt><dd>Osogbo town</dd></div>
+            <div><dt>For</dt><dd>Buy textbooks</dd></div>
+            <div><dt>Leaves</dt><dd>Fri 8 Jan, 10:00</dd></div>
+            <div><dt>Back by</dt><dd>Fri 8 Jan, 17:00</dd></div>
+          </dl>
+          <div class="signed">
+            <p><span>Approved by</span><b>Mrs Folake Adeyemi</b></p>
+            <span class="stamp violet lands"><svg viewBox="0 0 220 92" filter="url(#ink)"><rect x="4" y="4" width="212" height="84" rx="7" stroke-width="5"/><rect x="11.5" y="11.5" width="197" height="69" rx="3" stroke-width="1.6"/><text class="word" x="110" y="49">APPROVED</text><text class="line" x="110" y="72">HALL 2</text></svg></span>
+          </div>
+          <div class="tear"></div>
+          <div class="code">
+            <svg class="qr" viewBox="0 0 29 29" shape-rendering="crispEdges"><path d="M4 4h7v1h-7zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM18 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM13 6h2v1h-2zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h3v1h-3zM24 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM18 7h1v1h-1zM20 7h3v1h-3zM24 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h3v1h-3zM24 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h2v1h-2zM15 9h1v1h-1zM18 9h1v1h-1zM24 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h7v1h-7zM13 11h2v1h-2zM16 11h1v1h-1zM7 12h1v1h-1zM10 12h1v1h-1zM13 12h1v1h-1zM15 12h1v1h-1zM19 12h3v1h-3zM23 12h2v1h-2zM4 13h1v1h-1zM6 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM15 13h2v1h-2zM18 13h1v1h-1zM21 13h2v1h-2zM4 14h1v1h-1zM6 14h1v1h-1zM10 14h4v1h-4zM16 14h1v1h-1zM21 14h2v1h-2zM5 15h4v1h-4zM11 15h3v1h-3zM17 15h1v1h-1zM22 15h1v1h-1zM7 16h1v1h-1zM10 16h2v1h-2zM14 16h1v1h-1zM18 16h1v1h-1zM20 16h1v1h-1zM24 16h1v1h-1zM12 17h1v1h-1zM14 17h1v1h-1zM17 17h1v1h-1zM19 17h2v1h-2zM22 17h2v1h-2zM4 18h7v1h-7zM14 18h3v1h-3zM18 18h2v1h-2zM21 18h2v1h-2zM24 18h1v1h-1zM4 19h1v1h-1zM10 19h1v1h-1zM13 19h1v1h-1zM15 19h2v1h-2zM19 19h3v1h-3zM4 20h1v1h-1zM6 20h3v1h-3zM10 20h1v1h-1zM13 20h2v1h-2zM18 20h3v1h-3zM22 20h3v1h-3zM4 21h1v1h-1zM6 21h3v1h-3zM10 21h1v1h-1zM12 21h1v1h-1zM14 21h2v1h-2zM17 21h1v1h-1zM21 21h4v1h-4zM4 22h1v1h-1zM6 22h3v1h-3zM10 22h1v1h-1zM14 22h3v1h-3zM20 22h1v1h-1zM24 22h1v1h-1zM4 23h1v1h-1zM10 23h1v1h-1zM13 23h2v1h-2zM17 23h1v1h-1zM20 23h1v1h-1zM22 23h2v1h-2zM4 24h7v1h-7zM14 24h1v1h-1zM17 24h1v1h-1zM20 24h3v1h-3z"/></svg>
+            <p class="pin"><span>PIN</span> <b>317 619</b></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="copies">
+      <h2>One slip, four copies</h2>
+      <div>
+        <article class="slip" data-paper="white">
+          <h3>The student asks</h3>
+          <p>Choose the kind of exeat, the place and the times. Holds, notice and dates are checked before the request can be sent.</p>
+        </article>
+        <article class="slip" data-paper="pink">
+          <h3>The warden answers</h3>
+          <p>Approve or refuse. The pass appears on the student&rsquo;s phone at that moment, and the guardian gets the dates.</p>
+        </article>
+        <article class="slip" data-paper="yellow">
+          <h3>The gate checks</h3>
+          <p>Scan the code or type the PIN, then look at the ID card. The exact time out and time in are saved.</p>
+        </article>
+        <article class="slip" data-paper="green">
+          <h3>Student Affairs sees it all</h3>
+          <p>Who is out, and who is late. A late student is flagged without anybody checking a book.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="facts two">
+      <div>
+        <h2>The rules it keeps</h2>
+        <dl class="lines">
+          <div><dt>Day exeat</dt><dd>Out and back on the same date. Your hall warden decides.</dd></div>
+          <div><dt>Home exeat</dt><dd>One night or more, with 48 hours of notice, once a month. Student Affairs decides.</dd></div>
+          <div><dt>Emergency</dt><dd>No notice, and possible even on hold. Student Affairs decides.</dd></div>
+          <div><dt>One code</dt><dd>It lets one student out once and back in once.</dd></div>
+          <div><dt>Late</dt><dd>The student goes on hold until Student Affairs clears it.</dd></div>
+        </dl>
+      </div>
+      <div>
+        <h2>Written in C</h2>
+        <p>Every rule, login and answer on this website comes from C functions, in small files that each do one job. The same files also run as a program in a terminal, without the internet.</p>
+        <p>That was our topic for CSC 201: functions and modular program design.</p>
+        <p><a href="https://github.com/Kemkud/csc201-group7-digital-exeat">Read the code on GitHub</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Made by CSC 201 (Computer Programming), Group 7, Fountain University, Osogbo.</p>
+    <p>This is a class project. It is not an official website of the university, and every student in the practice copy is made up.</p>
+  </footer>
+</body>
+</html>

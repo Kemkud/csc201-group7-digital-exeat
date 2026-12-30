@@ -1,0 +1,139 @@
+/*
+ * practice.js
+ * The practice stage: the student, the warden, Student Affairs and the gate next to
+ * each other, all working on the same private set of made-up people.
+ */
+import { clockTime, h, lock, qrCode, say, sure } from './ui.js';
+
+const PLAYERS = [['Student', 'CSC/24/0101'], ['Hall warden', 'W02'], ['Student Affairs', 'SA01'], ['Main gate', 'SEC01']];
+const KEY = 'exeat-practice';
+
+const stage = document.querySelector('.stage');
+const tabs = document.querySelector('.stagetabs');
+const clock = document.querySelector('.clock');
+let copy = new URLSearchParams(location.search).get('copy');
+
+/* Sends an action for the whole practice copy, not for one person. */
+async function ask(action, fields = {}) {
+  try {
+    const answer = await fetch('/api/ask', { method: 'POST', body: new URLSearchParams({ action, copy, ...fields }) });
+    return await answer.json();
+  } catch {
+    return { ok: false, message: 'No network. Check your connection, then try again.' };
+  }
+}
+
+/* Makes a new practice copy and remembers it, so a reload does not lose it. */
+async function begin() {
+  const answer = await fetch('/api/practice', { method: 'POST' }).then((reply) => reply.json()).catch(() => ({ ok: false, message: 'No network. Check your connection, then try again.' }));
+  if (!answer.ok) {
+    stage.replaceChildren(h('div', { class: 'slip narrow' }, h('h1', {}, 'The practice copy did not open'), h('p', {}, answer.message),
+      h('div', { class: 'buttons' }, h('button', { class: 'button', onclick: () => location.reload() }, 'Try again'))));
+    return false;
+  }
+  copy = answer.copy;
+  return true;
+}
+
+let ahead = 0;                                      // seconds between the practice clock and the real one
+
+function showClock(seconds) {
+  if (seconds) ahead = seconds - Date.now() / 1000;
+  const time = Date.now() / 1000 + ahead;
+  const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Lagos', weekday: 'short', day: 'numeric', month: 'short' }).format(time * 1000);
+  clock.textContent = `${day}, ${clockTime(time)}`;
+}
+
+/* ---- The four pages ---- */
+
+const frames = PLAYERS.map(([title]) => h('iframe', { title }));
+
+function openFrame(i) {
+  const address = `/app?${new URLSearchParams({ copy, as: PLAYERS[i][1] })}`;
+  if (!frames[i].getAttribute('src')) frames[i].src = address;
+}
+
+/* On a small screen only one page fits, so the tabs choose it. */
+const isWide = matchMedia('(min-width: 74rem)');
+let chosen = 0;
+
+function arrange() {
+  frames.forEach((frame, i) => {
+    if (isWide.matches || i === chosen) openFrame(i);
+    frame.classList.toggle('chosen', i === chosen);
+  });
+  [...tabs.children].forEach((tab, i) => tab.setAttribute('aria-pressed', i === chosen));
+}
+
+/* ---- The buttons on top ---- */
+
+async function moveClock(event) {
+  const hours = event.currentTarget.dataset.hours;
+  await lock(event.currentTarget, async () => {
+    const answer = await ask('clock', { hours });
+    if (answer.ok) showClock(answer.now);
+    say(answer.ok ? `The clock moved ${hours === '1' ? 'one hour' : 'one day'} forward.` : answer.message, !answer.ok);
+  });
+}
+
+async function startAgain() {
+  if (!(await sure('Start again?', 'Everything in this practice copy goes back to how it was at first.', 'Start again', 'Keep it'))) return;
+  const answer = await ask('again');
+  if (!answer.ok) {
+    say(answer.message, true);
+    return;
+  }
+  location.reload();
+}
+
+/* Shows a QR code, so other phones can join this practice copy. */
+async function addPhone() {
+  const link = `${location.origin}/practice?copy=${copy}`;
+  const answer = await ask('qr', { link });
+  const box = h('dialog', { class: 'box join', 'aria-label': 'Add a phone' },
+    h('form', { method: 'dialog' },
+      h('h2', {}, 'Add a phone'),
+      h('p', {}, 'Scan this with another phone. It opens this same practice copy, so one phone can be the student and another the gate.'),
+      answer.qr ? qrCode(answer.qr, 'QR code of the link to this practice copy') : null,
+      h('p', { class: 'address' }, link),
+      h('div', { class: 'buttons' },
+        h('button', { type: 'button', class: 'button', onclick: () => navigator.clipboard.writeText(link).then(() => say('Link copied.'), () => say('Copy the link by hand.', true)) }, 'Copy link'),
+        h('button', { class: 'button plain' }, 'Close'))));
+  box.addEventListener('close', () => box.remove());
+  document.body.append(box);
+  box.showModal();
+}
+
+/* ---- Start ---- */
+
+async function start() {
+  let known = null;
+  if (copy === null) copy = localStorage.getItem(KEY);
+  if (copy !== null) {
+    const answer = await ask('people');
+    if (answer.ok) known = answer;
+    else if (!answer.gone && answer.message) say(answer.message, true);
+  }
+  if (known === null) {
+    if (!(await begin())) return;
+    known = await ask('people');
+  }
+  localStorage.setItem(KEY, copy);
+  history.replaceState(null, '', `/practice?copy=${copy}`);
+
+  showClock(known.now);
+  setInterval(showClock, 5000);
+  tabs.append(...PLAYERS.map(([title], i) => h('button', { onclick: () => { chosen = i; arrange(); document.querySelector('.stagehead').classList.remove('new'); } }, title)));
+  stage.replaceChildren(...frames);
+  isWide.addEventListener('change', arrange);
+  arrange();
+  document.querySelector('#tools').addEventListener('click', (event) => {
+    const isOpen = document.querySelector('.stagehead').classList.toggle('open');
+    event.currentTarget.setAttribute('aria-expanded', isOpen);
+  });
+  for (const button of document.querySelectorAll('[data-hours]')) button.addEventListener('click', moveClock);
+  document.querySelector('#again').addEventListener('click', startAgain);
+  document.querySelector('#phone').addEventListener('click', addPhone);
+}
+
+start();

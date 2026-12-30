@@ -1,0 +1,20 @@
+# Programs that the compiler makes
+exeat
+exeat.exe
+test_core
+test_core.exe
+test_web
+test_web.exe
+*.o
+
+# Records that belong to one computer
+data/*
+!data/.gitkeep
+tests/data/*
+!tests/data/.gitkeep
+
+# Files that hosting tools leave behind, and secrets
+.wrangler/
+node_modules/
+.dev.vars
+.env

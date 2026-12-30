@@ -1,0 +1,25 @@
+# GitHub runs these tests by itself after every change, on three kinds of computer.
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, shell: cmd, here: '' }
+          - { os: ubuntu-latest, shell: bash, here: './' }
+          - { os: macos-latest, shell: bash, here: './' }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compile the program
+        run: gcc -std=c99 -Wall -Wextra core/*.c terminal/*.c lib/*.c -o exeat
+      - name: Test the rules
+        run: gcc -std=c99 core/*.c lib/*.c terminal/platform.c tests/test_core.c -o test_core && ${{ matrix.here }}test_core
+      - name: Test the online part
+        run: gcc -std=c99 core/*.c lib/*.c web/c/*.c tests/test_web.c -o test_web && ${{ matrix.here }}test_web
