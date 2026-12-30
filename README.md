@@ -4,6 +4,10 @@
 
 Digital passes in place of paper exeat booklets. Students ask on their phones, a hall warden or Student Affairs answers, the guardian is told, and security scans one code at the gate.
 
+**Try it: <https://digital-exeat.businesskemkud2000.workers.dev>**
+
+![The student, the warden, Student Affairs and the gate side by side](screenshots/01-four-pages.png)
+
 The project shows the Week 8 topic, Functions and Modular Program Design. Every rule is a C function that is written once, and two programs use it: the website and a program for the terminal. The [16 group members](#group-members) each explain one part.
 
 This is a class project. It is not an official website of the university, and every person in it is made up.
@@ -72,6 +76,10 @@ The first time, the program fills itself with made-up people. All of them have t
 | Security | `SEC01` |
 
 To start again, delete the text files in the `data` folder.
+
+![The student's pass in the terminal](screenshots/12-terminal-pass.png)
+
+The [screenshots](screenshots) folder has 13 pictures of the software and 6 of the source code.
 
 ## How the program is organised
 

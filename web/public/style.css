@@ -177,6 +177,9 @@ main > * { max-width: 68rem; margin-inline: auto; }
   font-size: 1.125rem;
   font-weight: 600;
 }
+/* iPhones give date and time fields a width and an alignment of their own. */
+.field > input { min-width: 0; appearance: none; text-align: left; }
+.field > input::-webkit-date-and-time-value { text-align: left; }
 .field > input:focus, .field > select:focus { outline: 0; border-bottom: 3px solid var(--violet); padding-bottom: calc(.25rem - 1.5px); }
 .field > input::placeholder { color: color-mix(in srgb, var(--ink) 58%, transparent); font-weight: 450; }
 .field small { display: block; margin-top: .25rem; }

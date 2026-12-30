@@ -146,10 +146,8 @@ export function studentPage(place, refresh) {
       },
     });
 
-    const fields = () => ({
+    const times = () => ({
       type: draft.type,
-      destination: draft.destination,
-      reason: draft.reason,
       leave: forC(draft.date, draft.time),
       back: forC(draft.type === 'Day' ? draft.date : draft.backDate, draft.backTime),
     });
@@ -157,14 +155,14 @@ export function studentPage(place, refresh) {
     /* Asks the C code about the dates while the student is still typing. */
     function check() {
       clearTimeout(checking);
-      const sent = fields();
+      const sent = times();
       if (!sent.leave || !sent.back) {
         answer.textContent = '';
         return;
       }
       checking = setTimeout(async () => {
         const result = await ask('check', sent);
-        if (JSON.stringify(sent) !== JSON.stringify(fields())) return;
+        if (JSON.stringify(sent) !== JSON.stringify(times())) return;       // the dates changed while we waited
         answer.textContent = result.message;
         answer.className = `answer ${result.ok ? 'good' : 'bad'}`;
       }, 250);
@@ -208,7 +206,7 @@ export function studentPage(place, refresh) {
       onsubmit: (event) => {
         event.preventDefault();
         lock(event.submitter, async () => {
-          const result = await ask('apply', fields());
+          const result = await ask('apply', { ...times(), destination: draft.destination, reason: draft.reason });
           say(result.message, !result.ok);
           if (result.ok) {
             for (const name of Object.keys(draft)) delete draft[name];
