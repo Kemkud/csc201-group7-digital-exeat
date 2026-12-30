@@ -131,6 +131,7 @@ async function start() {
     const isOpen = document.querySelector('.stagehead').classList.toggle('open');
     event.currentTarget.setAttribute('aria-expanded', isOpen);
   });
+  addEventListener('message', ({ origin, data }) => { if (origin === location.origin && data?.now) showClock(data.now); });
   for (const button of document.querySelectorAll('[data-hours]')) button.addEventListener('click', moveClock);
   document.querySelector('#again').addEventListener('click', startAgain);
   document.querySelector('#phone').addEventListener('click', addPhone);

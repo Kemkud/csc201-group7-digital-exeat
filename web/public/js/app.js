@@ -62,7 +62,7 @@ async function refresh() {
   show(answer);
 }
 
-function show(answer) {
+function show({ people, ...answer }) {
   setNow(answer.now);
   const kind = VIEWS[answer.me.role];
   if (view?.id !== answer.me.id) {
@@ -72,7 +72,10 @@ function show(answer) {
     view = { id: answer.me.id, ...kind.open(page, refresh, hold) };
     drawHeader(answer.me, kind);
   }
-  if (isPractice) showPeople(answer.people, answer.me.id);
+  if (isPractice) {
+    showPeople(people, answer.me.id);
+    parent.postMessage({ now: answer.now }, location.origin);       // the stage shows the practice clock
+  }
   view.update(answer);
   tickTimes();
 }
@@ -94,16 +97,31 @@ function showWithoutNetwork(message) {
 /* The server says "changed" the moment somebody approves, scans or cancels something. */
 function listen() {
   const line = new WebSocket(`${location.origin.replace('http', 'ws')}/api/live${isPractice ? `?copy=${copy}` : ''}`);
-  const beat = setInterval(() => line.readyState === 1 && line.send('ping'), 30000);
+  let heard = Date.now();                           // when the server last said something
+  let isOver = false;
+
+  /* A phone can lose its network without being told, so silence counts as a lost line too. */
+  const beat = setInterval(() => {
+    if (Date.now() - heard > 50000) again();
+    else if (line.readyState === WebSocket.OPEN) line.send('ping');
+  }, 20000);
+
+  function again() {
+    if (isOver) return;
+    isOver = true;
+    clearInterval(beat);
+    line.close();
+    if (view !== null) setTimeout(listen, 3000 + Math.random() * 4000);
+  }
+
+  line.onopen = refresh;                            // something may have changed before the line was open
   line.onmessage = ({ data }) => {
+    heard = Date.now();
     if (data !== 'changed') return;
     clearTimeout(waiting);
     waiting = setTimeout(refresh, 60);
   };
-  line.onclose = () => {
-    clearInterval(beat);
-    if (view !== null) setTimeout(() => { listen(); refresh(); }, 5000 + Math.random() * 5000);
-  };
+  line.onclose = again;
 }
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden && view !== null) refresh(); });
