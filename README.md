@@ -19,7 +19,7 @@ This is a class project. It is not an official website of the university, and ev
 - Creates a PIN and a QR code when a request is approved. One code covers one trip: out once, back once.
 - Tells the guardian about the approval, the exit, the return and a missed return time.
 - Records the exact time of every exit and return, and which officer recorded it.
-- Flags a late student by itself, even when nobody is using the site, and puts the student on hold.
+- Flags a late student by itself, even when nobody is using the site. Coming back late puts the student on hold.
 - Lets a student who is out ask for more time.
 - Blocks home exeats on closed dates, such as exam weeks.
 - Updates every open page at once. The pass appears on the student's phone the moment it is approved.
