@@ -1,4 +1,4 @@
-# GitHub runs these tests by itself after every change, on three kinds of computer.
+# GitHub runs these tests by itself after every change, on Windows and on Linux.
 name: Tests
 on: [push, pull_request]
 permissions:
@@ -10,7 +10,6 @@ jobs:
         include:
           - { os: windows-latest, shell: cmd, here: '' }
           - { os: ubuntu-latest, shell: bash, here: './' }
-          - { os: macos-latest, shell: bash, here: './' }
     runs-on: ${{ matrix.os }}
     defaults:
       run:

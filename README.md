@@ -134,7 +134,7 @@ gcc -std=c99 core/*.c lib/*.c terminal/platform.c tests/test_core.c -o test_core
 gcc -std=c99 core/*.c lib/*.c web/c/*.c tests/test_web.c -o test_web
 ```
 
-Run both from this folder. They should end with `179 checks passed, 0 failed.` and `72 checks passed, 0 failed.` The second one also sends 20,000 random requests to prove that strange input cannot crash the site. GitHub runs both after every change, on Windows, Linux and Mac.
+Run both from this folder. They should end with `179 checks passed, 0 failed.` and `72 checks passed, 0 failed.` The second one also sends 20,000 random requests to prove that strange input cannot crash the site. GitHub runs both after every change, on Windows and Linux.
 
 ## Host it
 
