@@ -92,14 +92,21 @@ export async function googleMap(box, centre, key) {
   let tidy = () => {};                              // what to do after the map has moved
   box.parentNode?.append(note);
 
+  function size() {
+    const screen = element.contains(document.fullscreenElement) ? document.fullscreenElement : element;
+    return { x: screen.clientWidth, y: screen.clientHeight };
+  }
+
   return {
     whenRefused: (work) => refusal.then(work),
-    /* The part of the map that is free. At the bottom, Google writes who made the map. */
-    size() {
-      const screen = element.contains(document.fullscreenElement) ? document.fullscreenElement : element;
-      return { x: screen.clientWidth, y: screen.clientHeight - 16 };
-    },
+    size,
     pointOf: ([lat, lng]) => ruler.getProjection().fromLatLngToContainerPixel(new LatLng(lat, lng)),
+
+    /* Google's buttons, its logo and its line at the bottom, each as [left, top, right, bottom] */
+    taken() {
+      const { x, y } = size();
+      return [[0, 0, 130, 54], [x - 54, 0, x, 54], [x - 54, y - 112, x, y], [0, y - 28, 76, y], [0, y - 16, x, y]];
+    },
 
     onMove(work) {
       tidy = calmly(work, 100);
@@ -110,7 +117,7 @@ export async function googleMap(box, centre, key) {
       const north = points.map((point) => point[0]);
       const east = points.map((point) => point[1]);
       const edges = { south: Math.min(...north) - MARGIN, west: Math.min(...east) - MARGIN, north: Math.max(...north) + MARGIN, east: Math.max(...east) + MARGIN };
-      map.fitBounds(edges, { top: 64, right: 64, bottom: 56, left: 28 });
+      map.fitBounds(edges, { top: 48, right: 60, bottom: 44, left: 28 });
     },
 
     /* Draws a line of one or more parts. Every part is a list of places. */

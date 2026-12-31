@@ -53,6 +53,12 @@ export async function openMap(box, centre) {
     pointOf: (place) => map.latLngToContainerPoint(place),
     onMove: (work) => map.on('moveend', work),
 
+    /* The two buttons and the line at the bottom, each as [left, top, right, bottom] */
+    taken() {
+      const { x, y } = map.getSize();
+      return [[x - 56, 0, x, 96], [x - 170, y - 20, x, y]];
+    },
+
     fit(points) {
       map.fitBounds(L.latLngBounds(points), { paddingTopLeft: [28, 48], paddingBottomRight: [72, 32], maxZoom: 14, animate: false });
     },

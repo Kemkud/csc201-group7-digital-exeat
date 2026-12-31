@@ -127,9 +127,9 @@ function drawOn(ground, choose) {
 
   /*
    * Moves the names of students who are close together. Every name tries six places around
-   * its student and takes the one where it covers least: other names, other dots, or the
-   * edge of the map. Late students choose first. A name that would cover too much is
-   * hidden until somebody points at it.
+   * its student and takes the one where it covers least: other names, other dots, the
+   * buttons of the map, or its edge. Late students choose first. A name that would cover
+   * too much is hidden until somebody points at it.
    */
   function spreadNames() {
     if (isClosed) return;
@@ -139,7 +139,7 @@ function drawOn(ground, choose) {
     const all = (box, others) => others.reduce((sum, other) => sum + covered(box, other), 0);
     const view = [0, 0, ground.size().x, ground.size().y];
     const dots = [...shown, ...stops].map(({ place }) => ground.pointOf(place)).map(({ x, y }) => [x - 8, y - 8, x + 8, y + 8]);
-    const names = [];
+    const names = ground.taken();                   // the boxes that are not free any more
     for (const flag of shown.sort((a, b) => isLate(b) - isLate(a))) {
       const { element } = flag;
       const { offsetWidth: wide, offsetHeight: tall } = element.firstChild;
