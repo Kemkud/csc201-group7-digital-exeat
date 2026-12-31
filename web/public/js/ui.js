@@ -223,14 +223,14 @@ const stampWords = {
 /* A rubber stamp for a status, with a small line under the word. */
 export function stamp(status, line = '', lands = false) {
   const [word, colour] = stampWords[status];
-  const picture = svg('svg', { viewBox: '0 0 220 92', filter: 'url(#ink)' },
-    svg('rect', { x: 4, y: 4, width: 212, height: 84, rx: 7, 'stroke-width': 5 }),
-    svg('rect', { x: 11.5, y: 11.5, width: 197, height: 69, rx: 3, 'stroke-width': 1.6 }));
   const big = svg('text', { x: 110, y: line ? 49 : 60, class: 'word' });
   big.textContent = word.toUpperCase();
-  picture.append(big);
-  if (line) {
-    const small = svg('text', { x: 110, y: 72, class: 'line' });
+  const picture = svg('svg', { viewBox: '0 0 220 92' }, svg('g', { filter: 'url(#ink)' },
+    svg('rect', { x: 4, y: 4, width: 212, height: 84, rx: 7, 'stroke-width': 5 }),
+    svg('rect', { x: 11.5, y: 11.5, width: 197, height: 69, rx: 3, 'stroke-width': 1.6 }),
+    big));
+  if (line) {                                       // small letters stay clean, or nobody could read them
+    const small = svg('text', { x: 110, y: 73, class: line.length < 7 ? 'line short' : 'line' });     // a time is short
     small.textContent = line.toUpperCase();
     picture.append(small);
   }

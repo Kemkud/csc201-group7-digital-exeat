@@ -139,14 +139,13 @@ main > * { max-width: 68rem; margin-inline: auto; }
 
 .stamp { display: block; width: 11rem; transform: rotate(-8deg); pointer-events: none; mix-blend-mode: multiply; }
 .signed { display: grid; grid-template-columns: minmax(0, 1fr) 11rem; align-items: center; gap: .5rem; min-height: 6rem; }
-.signed span:not(.stamp), .signed b { display: block; }
-.signed p > span { font-size: .875rem; font-stretch: 82%; }
 .signed .big { font-size: 1.0625rem; }
 .stamp svg { display: block; width: 100%; overflow: visible; }
 .stamp rect { fill: none; stroke: currentColor; }
 .stamp text { fill: currentColor; text-anchor: middle; font-weight: 800; font-stretch: 78%; }
 .stamp .word { font-size: 40px; letter-spacing: .03em; }
 .stamp .line { font-size: 17px; letter-spacing: .05em; }
+.stamp .short { font-size: 24px; }
 .violet { color: var(--violet); }
 .red { color: var(--red); }
 .grey { color: #5b6076; }

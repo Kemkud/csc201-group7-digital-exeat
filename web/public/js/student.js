@@ -56,7 +56,7 @@ export function studentPage(place, refresh) {
         h('h2', {}, usable ? 'Exeat pass' : 'Exeat request'),
         serial(e.id)),
       h('div', { class: 'owner' },
-        h('div', {}, h('p', { class: 'who' }, data.me.name), h('p', { class: 'id' }, `${data.me.id}, ${data.me.hall}`)),
+        h('div', {}, h('p', { class: 'who' }, data.me.name), h('p', { class: 'id' }, `${data.me.id}, ${data.me.hall.replaceAll(' ', '\u00a0')}`)),
         usable ? stamp(e.status, stampLine, isNew) : null),
       lines(
         ['To', goingTo(e)],
