@@ -52,7 +52,8 @@ void tellAboutRequest(Records *r, const Student *s, const Exeat *e)
 
     formatDateTime(e->leaveAt, leave, sizeof leave);
     formatDateTime(e->returnBy, back, sizeof back);
-    sprintf(message, "%s has asked for an exeat: %s, to %s. Leaves %s, back by %s. It is not approved yet.",
+    sprintf(message, "%s has asked for an exeat: %s, to %s. Leaves %s, back by %s. "
+                     "It is not approved yet.",
             s->name, typeName(e->type), e->destination, leave, back);
     sendNotice(r, s, message, e->sentAt);
 }

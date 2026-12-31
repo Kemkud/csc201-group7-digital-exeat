@@ -19,6 +19,14 @@ This is a class project. It is not an official website of the university, and ev
 3. Student Affairs approves next. Now the pass appears on the student's phone, with a PIN and a QR code.
 4. Security at the main gate gives the final approval. The officer scans the code, compares the ID card and approves the exit.
 
+<p>
+  <img src="screenshots/03-student-asks.png" width="19%" align="top" alt="The student asks for a day exeat to Ilorin">
+  <img src="screenshots/04-guardian-told-at-once.png" width="19%" align="top" alt="The guardian has a message about the request, which is not approved yet">
+  <img src="screenshots/05-hostel-approves.png" width="19%" align="top" alt="The hostel has approved the request, and Student Affairs is next">
+  <img src="screenshots/06-student-affairs-approves.png" width="19%" align="top" alt="Student Affairs has approved it as well">
+  <img src="screenshots/09-gate-final-approval.png" width="19%" align="top" alt="The main gate sees both approvals and gives the final one">
+</p>
+
 Every kind of exeat takes these steps, an emergency too. The student sees on the slip who has signed and who is next. If the hostel or Student Affairs refuses, the request ends there, the student reads the reason, and the guardian is told. If a hall has no warden, Student Affairs decides alone.
 
 ## What it does
@@ -41,7 +49,7 @@ Every kind of exeat takes these steps, an emergency too. The student sees on the
 
 ## Following a trip
 
-![Student Affairs sees every student who is away on one map](screenshots/09-map-of-everybody.png)
+![Student Affairs sees every student who is away on one map](screenshots/11-map-of-everybody.png)
 
 1. The request names the nearest town. The program knows the road from the school to 87 towns, with the stops on the way. It refuses a trip that is too short for the road.
 2. On the pass, the student presses **Share my location**.
@@ -118,9 +126,9 @@ The first time, the program fills itself with made-up people. All of them have t
 
 To start again, delete the text files in the `data` folder.
 
-![The student's pass in the terminal](screenshots/16-terminal-pass.png)
+![The student's pass in the terminal](screenshots/18-terminal-pass.png)
 
-The terminal has no map, so it writes the road map in letters. The [screenshots](screenshots) folder has 18 pictures of the software and 7 of the source code.
+The terminal has no map, so it writes the road map in letters. The [screenshots](screenshots) folder has 20 pictures of the software and 8 of the source code.
 
 ## How the program is organised
 
