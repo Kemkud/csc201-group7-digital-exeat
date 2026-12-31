@@ -6,7 +6,7 @@
 import { ask, clockTime, copy, dayName, h, keep, setNow, tickTimes, withLinks } from './ui.js';
 import { calmly, listen } from './live.js';
 import { makeMap } from './map.js';
-import { facts, firstName, isLive, isQuiet, roadMap, warningNotes, whereabouts } from './roadmap.js';
+import { facts, firstName, googleLink, isLive, isQuiet, roadMap, warningNotes, whereabouts } from './roadmap.js';
 
 const page = document.querySelector('main');
 const header = document.querySelector('.head');
@@ -51,7 +51,8 @@ function show(trip) {
     h('p', { class: 'who' }, t.name),
     t.journey ? whereabouts(t) : h('p', {}, `Out in ${t.destination}.`),
     t.journey && !t.returnTime ? warningNotes(t) : null,
-    t.journey ? facts(t) : null));
+    t.journey ? facts(t) : null,
+    t.journey?.lat && !t.returnTime ? h('div', { class: 'buttons' }, googleLink(t)) : null));
   keep(second, trip.journey ? [{ ...trip, ...looks }] : [], (t) => h('article', { class: 'slip' },
     h('header', {}, h('h2', {}, `The road to ${t.journey.town}`)),
     roadMap(t)));

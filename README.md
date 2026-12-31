@@ -38,6 +38,7 @@ This is a class project. It is not an official website of the university, and ev
 3. At the gate, the guardian gets a message with a private link to the trip.
 4. The phone sends its place about once a minute. A C function finds the nearest point of the road, so the program knows how many km the student has done, which stops are behind, and when to expect the student.
 5. The map and the road map move on every open page. The guardian gets a message when the student arrives.
+6. **Open in Google Maps** shows the student's last place in the Google Maps app, which can also give the way to it.
 
 A phone that cannot find its place is no problem. The student chooses a stop on the road and says "I am here".
 
@@ -46,6 +47,7 @@ The location is private:
 - It is recorded only between the gate and the return, and only while the student shares it. The student can stop at any time.
 - Only the student, the guardian with the link, and Student Affairs can see it. Wardens and security cannot.
 - The guardian's link closes a day after the return. Every place is deleted a week after the return.
+- The service that sends the map, Google or OpenStreetMap, can see which area is on the screen. It gets no names.
 
 **What a website cannot do.** A browser reads the location only while the page is open and the screen is on. The page keeps the screen on by itself. When the student locks the phone or opens another app, the map keeps the last place and its time, and goes on when the page is open again. Only an installed app could follow a locked phone.
 
@@ -149,6 +151,8 @@ The files in `core`:
 
 `platform.h` is what makes one core fit two programs. It declares `readFile()`, `writeFile()`, `deleteFile()` and `randomBytes()`. They are defined once in `terminal/platform.c` and once in `web/c/platform.c`, and the other files never know which version is running.
 
+The map on the web pages works the same way. `web/public/js/map.js` decides which roads and students are on it. `google.js` draws them on Google's map and `openmap.js` on a map of OpenStreetMap, with functions of the same names.
+
 A browser cannot run C by itself, so `web/build.sh` compiles the C code to WebAssembly (`web/exeat.wasm`), which the host can run.
 
 ## Where the Week 8 topics appear
@@ -193,12 +197,23 @@ npx wrangler deploy
 | Email | [Resend](https://resend.com) | `RESEND_API_KEY`, `MAIL_FROM` |
 | SMS | [Termii](https://termii.com) | `TERMII_API_KEY`, `TERMII_URL`, `TERMII_SENDER` |
 
+**Google's map.** Without a key, the site shows a map of OpenStreetMap. To show Google's map:
+
+1. Open [Google's page for a Maps Demo Key](https://mapsplatform.google.com/maps-demo-key/) and sign in with a personal Google account. The key is free and needs no bank card.
+2. Type `npx wrangler secret put GOOGLE_MAPS_KEY` and paste the key.
+3. Reload the site.
+
+The demo key is only for testing. It gives about 100 maps a day, and one visit to the practice copy uses two. When they are used up, or when Google does not answer, the site changes to the map of OpenStreetMap by itself.
+
+For real use, Google asks for a [key with a billing account](https://developers.google.com/maps/documentation/javascript/get-api-key). Every visitor's browser can read this key, so limit it in the Google console to the address of your site, without a path.
+
 Never put a key in a file of this repository.
 
 ## Limits
 
 - It holds 500 students and 2,500 exeats. The numbers are in `core/models.h`.
 - Location sharing works only while the student's page is open, as explained [above](#following-a-trip).
+- Google's map needs a key from the person who [hosts the site](#host-it), and the free key has a daily limit.
 - Expected times assume that a bus makes 50 km in an hour. The number is `BUS_SPEED` in `core/models.h`. The roads are simplified, so a distance can be a few percent off.
 - Email and SMS were tested with a stand-in for each service, not with a real account.
 - The 48 hours of notice and the one home exeat a month are our starting values, not the university's rules. Change them in `core/models.h`.
@@ -233,6 +248,7 @@ Each member of the group explains one part.
 - [SHA-256](https://github.com/B-Con/crypto-algorithms) by Brad Conte (public domain), in `lib`
 - [jsQR](https://github.com/cozmo/jsQR) by Cosmo Wolfe (Apache License 2.0), which reads the QR code in the camera picture
 - [Archivo](https://github.com/Omnibus-Type/Archivo) by Omnibus-Type (SIL Open Font License), the typeface
-- [Leaflet](https://leafletjs.com) by Volodymyr Agafonkin and others (BSD 2-Clause License), which draws the map
-- [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, for the map and the roads. The table in `core/towns.c` is made from their data, so it falls under the Open Database License. We measured the roads with [OSRM](https://project-osrm.org), on the server of FOSSGIS.
+- [Google Maps](https://developers.google.com/maps/documentation/javascript), the map on the site when there is a key. Google's [terms](https://maps.google.com/help/terms_maps/) and [privacy policy](https://policies.google.com/privacy) apply to it.
+- [Leaflet](https://leafletjs.com) by Volodymyr Agafonkin and others (BSD 2-Clause License), which draws the other map
+- [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, for that map and for the roads on both. The table in `core/towns.c` is made from their data, so it falls under the Open Database License. We measured the roads with [OSRM](https://project-osrm.org), on the server of FOSSGIS.
 - [GeoNames](https://www.geonames.org) (CC BY 4.0), for the positions of the towns

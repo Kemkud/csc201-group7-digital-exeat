@@ -103,6 +103,12 @@ export function facts(trip) {
     ['Back by', when(trip.returnBy), trip.status === 'Overdue' ? 'late' : '']);
 }
 
+/* A button that shows the place in the Google Maps app, or on Google's website. It needs no key. */
+export function googleLink({ journey }) {
+  const place = new URLSearchParams({ api: 1, query: `${journey.lat},${journey.lng}` });
+  return h('a', { class: 'button plain', href: `https://www.google.com/maps/search/?${place}`, target: '_blank', rel: 'noopener' }, 'Open in Google Maps');
+}
+
 /* What is wrong, or worth knowing. Returns a list of notes, the most important first. */
 export function warnings(trip) {
   const { journey } = trip;

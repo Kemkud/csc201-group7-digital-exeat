@@ -263,6 +263,7 @@ export default {
     if (url.pathname === '/api/live') return listen(request, url, env);
     if (request.method !== 'POST') return answerJson(405, 'Use the pages of this website.');
     if (url.pathname === '/api/practice') return beginPractice(request, env);
+    if (url.pathname === '/api/map') return mapKey(env);
     if (url.pathname === '/api/ask') return ask(request, env);
     return answerJson(404, 'There is nothing here.');
   },
@@ -295,6 +296,15 @@ async function isSame(a, b) {
   const hash = async (text) => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
   const [first, second] = [await hash(a), await hash(b)];
   return first.reduce((difference, byte, i) => difference | (byte ^ second[i]), 0) === 0;
+}
+
+/*
+ * Gives a page the key for Google's map, or an empty text if there is none. The browser
+ * needs the key, so it can never be a secret. It is not in the repository all the same,
+ * because it belongs to the person who hosts the website.
+ */
+function mapKey(env) {
+  return Response.json({ ok: true, key: (env.GOOGLE_MAPS_KEY ?? '').trim() }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 async function beginPractice(request, env) {

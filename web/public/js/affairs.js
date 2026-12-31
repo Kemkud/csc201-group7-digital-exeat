@@ -6,7 +6,7 @@
 import { ask, clockTime, copy, field, forC, fromTo, goingTo, h, keep, lock, phoneLink, say, serial, sure, tickTimes, when, whenIn, withLinks } from './ui.js';
 import { calmly } from './live.js';
 import { makeMap } from './map.js';
-import { facts, isLive, isQuiet, roadMap, warningNotes, whereabouts } from './roadmap.js';
+import { facts, googleLink, isLive, isQuiet, roadMap, warningNotes, whereabouts } from './roadmap.js';
 import { byReturn, group, moreTimeSlip, outRow, requestSlip } from './staff.js';
 
 const TABS = [['now', 'Now'], ['map', 'Map'], ['out', 'Out'], ['students', 'Students'], ['staff', 'Staff'], ['dates', 'Closed dates'], ['messages', 'Messages'], ['records', 'Records']];
@@ -158,7 +158,8 @@ export function affairsPage(place, refresh, hold) {
         t.journey ? [whereabouts(t), warningNotes(t), facts(t)] : h('p', {}, 'This exeat has no road map.'),
         h('div', { class: 'buttons' },
           h('a', { class: 'button', href: `tel:${t.phone}` }, `Call ${t.guardian}`),
-          t.key ? h('button', { class: 'button plain', onclick: () => navigator.clipboard.writeText(link).then(() => say('Link copied. Only give it to the guardian.'), () => say(link)) }, 'Copy the guardian’s link') : null),
+          t.key ? h('button', { class: 'button plain', onclick: () => navigator.clipboard.writeText(link).then(() => say('Link copied. Only give it to the guardian.'), () => say(link)) }, 'Copy the guardian’s link') : null,
+          t.journey?.lat ? googleLink(t) : null),
         t.journey ? roadMap(t) : null);
     }
 

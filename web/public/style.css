@@ -319,9 +319,20 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; padding-right: 0; 
   .tabbody > .slip { max-width: 30rem; }
 }
 
-/* ---- The map. It is printed on the paper of the page, like everything else. ---- */
+/* ---- The map ---- */
 
 .map { position: relative; isolation: isolate; height: 46dvh; min-height: 17rem; background: var(--paper); border: 2px solid var(--ink); }
+.map:empty::after { content: 'Opening the map\2026'; position: absolute; inset: 0; display: grid; place-content: center; color: var(--soft); animation: appear 0s .6s both; }
+@keyframes appear { from { visibility: hidden; } }
+
+/* Google's map keeps Google's own look. Only the flags on it are ours. */
+.google { height: 100%; }
+.google .pole { position: absolute; z-index: var(--level); top: 0; left: 0; padding: 0; background: none; border: 0; color: var(--ink); font: 450 .8125rem/1.2 Archivo, Arial, sans-serif; }
+.google .pole:is(:hover, :focus) { z-index: 3; }
+.google button.pole { cursor: pointer; }
+.google div.pole { pointer-events: none; }
+
+/* The other map is printed on the paper of the page, like everything else. */
 .map .leaflet-tile-pane { filter: grayscale(1) contrast(1.15) brightness(1.06); }
 .leaflet-sheet-pane { z-index: 250; pointer-events: none; background: var(--paper); mix-blend-mode: multiply; }
 .leaflet-container { font: inherit; font-size: .8125rem; background: var(--paper); }
@@ -329,8 +340,6 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; padding-right: 0; 
 .leaflet-container .leaflet-control-attribution a { color: inherit; text-decoration: underline; }
 .leaflet-container .leaflet-bar { border: 2px solid var(--ink); border-radius: 0; box-shadow: none; }
 .leaflet-container .leaflet-bar a { width: 2.5rem; height: 2.5rem; color: var(--ink); font: 600 1.375rem/2.4rem Archivo, sans-serif; border-radius: 0; }
-.leaflet-container .leaflet-tooltip { padding: .125rem .4375rem; color: var(--ink); border: 2px solid var(--ink); border-radius: 0; box-shadow: none; font-weight: 600; }
-.leaflet-container .leaflet-tooltip::before { display: none; }
 
 /* A student on the map is a flag in the ground. It is hollow when the phone is silent. */
 .flag b { position: absolute; left: -2px; bottom: 13px; padding: .125rem .4375rem; background: #fff; border: 2px solid var(--ink); color: var(--ink); font-size: .8125rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
@@ -346,11 +355,15 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; padding-right: 0; 
 .flag.late.live i { background: var(--red); }
 .flag.school b { background: var(--ink); color: #fff; }
 .flag.school i { left: -6px; bottom: -6px; width: 12px; height: 12px; background: var(--ink); border-radius: 0; }
-.map:not(.zooming) .pole { transition: transform .85s linear; }
+.flag.stop i { left: -7px; bottom: -7px; width: 14px; height: 14px; }
+.map .pole:has(.stop) { pointer-events: auto; }
+.pole:not(:hover) .flag.stop b { visibility: hidden; }
+.pole.walks { transition: transform .85s linear; }
 .pole:focus-visible { outline: 0; }
 .pole:focus-visible .flag b { outline: 3px solid var(--violet); outline-offset: 2px; }
 
 .mapdesk { display: grid; gap: 1.25rem; align-items: start; }
+.mapnote { grid-column: 1 / -1; font-size: .8125rem; color: var(--soft); }
 .mapside { display: grid; gap: 1.25rem; min-width: 0; }
 .mapside .bar { margin-bottom: 1.25rem; }
 .office .row.trip { grid-template-columns: minmax(0, 1fr) auto; text-decoration: none; }
