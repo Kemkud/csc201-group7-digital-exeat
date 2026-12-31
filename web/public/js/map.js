@@ -87,13 +87,15 @@ export async function makeMap(box, choose = null) {
 
   /*
    * Moves the names of students who are close together, so no name lies on another name or
-   * on another student. Late students choose first. A name that finds no room is hidden
-   * until somebody points at it.
+   * on another student, or leaves the map. Late students choose first. A name that finds no
+   * room is hidden until somebody points at it.
    */
   function spreadNames() {
     const markers = [...flags.values(), school];
     const isLate = (marker) => marker.getElement().firstChild.classList.contains('late');
     const placeOf = (marker) => map.latLngToContainerPoint(marker.getLatLng());
+    const size = map.getSize();
+    const isInside = ([left, top, right, bottom]) => left >= 2 && top >= 2 && right <= size.x - 2 && bottom <= size.y - 2;
     const isFree = ([left, top, right, bottom], boxes) => boxes.every((box) => right <= box[0] || left >= box[2] || bottom <= box[1] || top >= box[3]);
     const dots = markers.map(placeOf).map(({ x, y }) => [x - 8, y - 8, x + 8, y + 8]);
     const names = [];
@@ -104,14 +106,14 @@ export async function makeMap(box, choose = null) {
       const [above, middle, below] = [y - 13 - tall, y - tall / 2, y + 13];
       const sides = [['', x - 2, above], ['below', x - 2, below], ['left', x + 2 - wide, above], ['left below', x + 2 - wide, below], ['beside', x + 13, middle], ['left beside', x - 13 - wide, middle]]
         .map(([side, left, top]) => ({ side, box: [left, top, left + wide, top + tall] }));
-      let best = sides.find(({ box }) => isFree(box, [...names, ...dots]));
-      if (marker !== school) best ??= sides.find(({ box }) => isFree(box, names));
+      let best = sides.find(({ box }) => isInside(box) && isFree(box, [...names, ...dots]));
+      if (marker !== school) best ??= sides.find(({ box }) => isInside(box) && isFree(box, names)) ?? sides.find(({ box }) => isFree(box, names));
       element.classList.toggle('nameless', best === undefined);
       for (const word of ['left', 'below', 'beside']) element.classList.toggle(word, best?.side.includes(word) ?? false);
       if (best) names.push(best.box);
     }
   }
-  map.on('zoomend', spreadNames);
+  map.on('moveend', spreadNames);
 
   /* Puts the students on the map, and takes away the ones who are not in the list any more. */
   function showStudents(trips) {
