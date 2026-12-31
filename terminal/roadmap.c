@@ -119,7 +119,8 @@ static void printRoadMap(const Exeat *e, const Trail *t, const Journey *j)
         printColour(C_GREEN, "*  here");
         printf(", seen %s\n", seen);
     }
-    printf("\n  ~ is a guess. A time in brackets is expected. \"by\" is the latest time to be back in time.\n");
+    printf("\n  ~ is a guess, and a time in brackets is expected.\n");
+    printf("  \"by\" is the latest time to pass a place and still be back in time.\n");
 }
 
 /* Prints a few lines about where one student is. */
