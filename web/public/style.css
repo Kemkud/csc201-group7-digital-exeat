@@ -336,6 +336,8 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; padding-right: 0; 
 .flag b { position: absolute; left: -2px; bottom: 13px; padding: .125rem .4375rem; background: #fff; border: 2px solid var(--ink); color: var(--ink); font-size: .8125rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .flag.left b { left: auto; right: -2px; }
 .flag.below b { bottom: auto; top: 13px; }
+.flag.beside b { bottom: auto; top: 0; left: 13px; transform: translateY(-50%); }
+.flag.left.beside b { left: auto; right: 13px; }
 .pole:not(:hover, :focus) .flag.nameless b { visibility: hidden; }
 .flag i { position: absolute; left: -8px; bottom: -8px; width: 16px; height: 16px; background: #fff; border: 3px solid var(--ink); border-radius: 50%; }
 .flag.live i { background: var(--violet); }

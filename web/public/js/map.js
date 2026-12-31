@@ -86,27 +86,29 @@ export async function makeMap(box, choose = null) {
   const school = L.marker([7.744, 4.5455], { icon: flag('school', 'School'), keyboard: false, interactive: false, zIndexOffset: -500 }).addTo(map);
 
   /*
-   * Moves the names of students who are close together, so no name lies on another. Late
-   * students choose first. A name that finds no room is hidden until somebody points at it.
+   * Moves the names of students who are close together, so no name lies on another name or
+   * on another student. Late students choose first. A name that finds no room is hidden
+   * until somebody points at it.
    */
   function spreadNames() {
-    const taken = [];
+    const markers = [...flags.values(), school];
     const isLate = (marker) => marker.getElement().firstChild.classList.contains('late');
-    const order = [...flags.values()].sort((a, b) => isLate(b) - isLate(a));
-    for (const marker of [...order, school]) {
+    const placeOf = (marker) => map.latLngToContainerPoint(marker.getLatLng());
+    const isFree = ([left, top, right, bottom], boxes) => boxes.every((box) => right <= box[0] || left >= box[2] || bottom <= box[1] || top >= box[3]);
+    const dots = markers.map(placeOf).map(({ x, y }) => [x - 8, y - 8, x + 8, y + 8]);
+    const names = [];
+    for (const marker of markers.sort((a, b) => isLate(b) - isLate(a))) {
       const element = marker.getElement().firstChild;
-      const name = element.firstChild;
-      const { x, y } = map.latLngToContainerPoint(marker.getLatLng());
-      const [wide, tall] = [name.offsetWidth, name.offsetHeight];
-      const sides = { '': [x - 2, y - 13 - tall], below: [x - 2, y + 13], left: [x + 2 - wide, y - 13 - tall], 'left below': [x + 2 - wide, y + 13] };
-      const isFree = ([left, top]) => taken.every((box) => left + wide <= box[0] || left >= box[2] || top + tall <= box[1] || top >= box[3]);
-      const side = Object.keys(sides).find((key) => isFree(sides[key]));
-      element.classList.toggle('nameless', side === undefined);
-      if (side === undefined) continue;
-      element.classList.toggle('below', side.includes('below'));
-      element.classList.toggle('left', side.includes('left'));
-      const [left, top] = sides[side];
-      taken.push([left, top, left + wide, top + tall]);
+      const { offsetWidth: wide, offsetHeight: tall } = element.firstChild;
+      const { x, y } = placeOf(marker);
+      const [above, middle, below] = [y - 13 - tall, y - tall / 2, y + 13];
+      const sides = [['', x - 2, above], ['below', x - 2, below], ['left', x + 2 - wide, above], ['left below', x + 2 - wide, below], ['beside', x + 13, middle], ['left beside', x - 13 - wide, middle]]
+        .map(([side, left, top]) => ({ side, box: [left, top, left + wide, top + tall] }));
+      let best = sides.find(({ box }) => isFree(box, [...names, ...dots]));
+      if (marker !== school) best ??= sides.find(({ box }) => isFree(box, names));
+      element.classList.toggle('nameless', best === undefined);
+      for (const word of ['left', 'below', 'beside']) element.classList.toggle(word, best?.side.includes(word) ?? false);
+      if (best) names.push(best.box);
     }
   }
   map.on('zoomend', spreadNames);
