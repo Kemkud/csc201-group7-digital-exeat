@@ -46,7 +46,7 @@ async function refresh() {
   document.querySelector('.offline')?.remove();
   if (answer.status === 401) {
     localStorage.removeItem(SAVED);
-    if (isPractice) location.replace('/practice');
+    if (isPractice) showRemoved();
     else answer.empty ? showEmpty() : showLogin();
     return;
   }
@@ -229,6 +229,14 @@ function showSetup() {
     field('Your staff ID', h('input', { name: 'id', type: 'text', required: true, maxlength: 15, autocomplete: 'username' })),
     field('Your full name', h('input', { name: 'name', type: 'text', required: true, maxlength: 45, autocomplete: 'name' })),
     field('Choose a password', h('input', { name: 'password', type: 'password', required: true, minlength: 8, maxlength: 64, autocomplete: 'new-password' }), 'At least 8 characters'));
+}
+
+/* In a practice copy, Student Affairs can remove the person who is being played. */
+async function showRemoved() {
+  view = null;
+  const { people = [] } = await ask('people');
+  page.replaceChildren(h('div', { class: 'slip narrow' }, h('h1', {}, 'This person was removed'), h('p', {}, 'Choose somebody else to play.'),
+    people.map((person) => h('p', {}, h('a', { href: `/app?${new URLSearchParams({ copy, as: person.id })}` }, person.name), `, ${VIEWS[person.role].title.toLowerCase()}`))));
 }
 
 function showEnded() {

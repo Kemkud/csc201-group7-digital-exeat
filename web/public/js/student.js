@@ -231,17 +231,24 @@ export function studentPage(place, refresh) {
     select.value = draft.town;
   }
 
+  /* The times that the form shows at first: the next half hour, or tomorrow if it is late. */
+  function suggestTimes() {
+    const start = Math.ceil((now() + 600) / 1800) * 1800;
+    const isLate = Number(clockTime(start).slice(0, 2)) >= 18 || dateValue(start) !== dateValue(now());
+    Object.assign(draft, {
+      isDated: false, isTimed: false,               // true when the student has typed a time
+      date: dateValue(isLate ? now() + 86400 : now()),
+      time: isLate ? '10:00' : clockTime(start),
+      backDate: '', backTime: isLate ? '18:00' : clockTime(start + 7200),
+    });
+  }
+
   function application(data) {
     if (!draft.type) {
-      const start = Math.ceil((now() + 600) / 1800) * 1800;         // the next half hour
-      const isLate = Number(clockTime(start).slice(0, 2)) >= 18 || dateValue(start) !== dateValue(now());
-      Object.assign(draft, {
-        type: data.types.find((type) => !type.why)?.name ?? 'Day',
-        destination: '', town: '', isChosen: false, reason: '', isTimed: false,
-        date: dateValue(isLate ? now() + 86400 : now()),
-        time: isLate ? '10:00' : clockTime(start),
-        backDate: '', backTime: isLate ? '18:00' : clockTime(Math.max(start + 7200, 0)),
-      });
+      Object.assign(draft, { type: data.types.find((type) => !type.why)?.name ?? 'Day', destination: '', town: '', isChosen: false, reason: '' });
+      suggestTimes();
+    } else if (!draft.isDated && draft.date < data.today) {
+      suggestTimes();                               // the page was open overnight
     }
     if (data.types.find((type) => type.name === draft.type).why) draft.type = data.types.find((type) => !type.why)?.name ?? draft.type;
 
@@ -255,6 +262,7 @@ export function studentPage(place, refresh) {
       oninput: (event) => {
         draft[name] = event.target.value;
         if (name === 'backTime') draft.isTimed = true;
+        if (name === 'date' || name === 'time') draft.isDated = true;
         if (name === 'time') suggestBack();
         if (attributes.type !== 'text') check();
       },
@@ -447,7 +455,7 @@ export function studentPage(place, refresh) {
         keep(main, [{ ...open, data: shared }], pass, () => 'pass');
       } else {
         const { exeats, now: time, ...rest } = data;
-        keep(main, [rest], application, () => 'form');
+        keep(main, [{ ...rest, today: dateValue(time) }], application, () => 'form');
       }
       lastStatus = status;
       showRoad(open, data.me, data.guardian);

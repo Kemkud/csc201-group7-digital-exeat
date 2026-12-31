@@ -397,7 +397,7 @@ export function affairsPage(place, refresh, hold) {
       if (!answer.ok || asked !== recordsOf) return;
       list.show(answer.exeats, (e) => h('article', { class: 'row' },
         h('div', {}, h('b', {}, e.name), h('p', {}, `${e.matric}, ${e.hall}`)),
-        h('div', {}, h('p', {}, `${e.type}, ${goingTo(e)}`), h('p', {}, fromTo(e.leaveAt, e.returnBy))),
+        h('div', {}, h('p', {}, `${e.type}, ${goingTo(e)}`), h('p', {}, fromTo(e.leaveAt, e.returnBy)), e.note ? h('p', {}, e.note) : null),
         h('div', { class: 'right' }, h('p', { class: ['Overdue', 'Returned late', 'Refused'].includes(e.status) ? 'badline' : '' }, e.status), serial(e.id))));
     }
 

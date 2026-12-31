@@ -481,7 +481,8 @@ static void testSaving(void)
     check("nothing has changed", memcmp(&r, &copy, sizeof r) == 0);
     check("75% on time", onTimeRate(&r) == 75.0f);
 
-    check("the report is written", writeCsv(&r, csv, 100000) > 0);
+    check("the report is written, with the reasons for refusing",
+          writeCsv(&r, csv, 100000) > 0 && strstr(csv, "hall inspection") != NULL);
     check("it has the titles", strncmp(csv, "\"No.\",\"Matric no.\"", 18) == 0);
     check("it is refused if it does not fit", writeCsv(&r, csv, 500) == 0);
     strcpy(r.exeats[0].destination, "=1+1");
