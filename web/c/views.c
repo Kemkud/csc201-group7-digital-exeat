@@ -56,19 +56,35 @@ static const char *staffName(const Records *r, const char *id)
     return i == -1 ? id : r->staff[i].name;
 }
 
-/* Returns the name of the warden who decides for a hall, or "Student Affairs". */
-static const char *deciderName(const Records *r, const char *hall, int type)
+/* Returns the name of a hall's warden, or "" if the hall has none. */
+static const char *wardenOf(const Records *r, const char *hall)
 {
     int i;
 
-    for (i = 0; type == DAY && i < r->staffCount; i++)
+    for (i = 0; i < r->staffCount; i++)
     {
         if (r->staff[i].role == ROLE_WARDEN && strcmp(r->staff[i].hall, hall) == 0)
         {
             return r->staff[i].name;
         }
     }
-    return "Student Affairs";
+    return "";
+}
+
+/* Returns the place that has to answer a request, or the place that refused it, or "". */
+static const char *officeOf(const Records *r, const Exeat *e)
+{
+    int i = findStaff(r, e->decidedBy);
+
+    if (e->status == ST_PENDING)
+    {
+        return placeName(whoseTurn(r, e) == ROLE_WARDEN ? PL_HOSTEL : PL_AFFAIRS);
+    }
+    if (e->status == ST_REFUSED && i != -1)
+    {
+        return placeName(r->staff[i].role == ROLE_WARDEN ? PL_HOSTEL : PL_AFFAIRS);
+    }
+    return "";
 }
 
 /* Writes who is asking. */
@@ -100,6 +116,9 @@ static void putExeat(const Request *q, const Exeat *e)
     jsonNumber("leaveAt", (double)e->leaveAt);
     jsonNumber("returnBy", (double)e->returnBy);
     jsonText("status", statusName(e->status));
+    jsonText("office", officeOf(q->r, e));
+    jsonText("hostelBy", staffName(q->r, e->hostelBy));
+    jsonNumber("hostelAt", (double)e->hostelAt);
     jsonText("decidedBy", staffName(q->r, e->decidedBy));
     jsonText("note", e->note);
     jsonNumber("exitTime", (double)e->exitTime);
@@ -126,6 +145,27 @@ static void putStudent(const Request *q, const Exeat *e)
         jsonYesNo("academic", s->academicHold);
         jsonYesNo("disciplinary", s->disciplinaryHold);
     }
+}
+
+/* Writes who has agreed so far: the hostel, Student Affairs and the main gate. */
+static void putSteps(const Request *q, const Exeat *e)
+{
+    static const char *states[] = { "later", "waits", "done", "skipped" };
+    Step steps[PLACES];
+    int  i;
+
+    readSteps(q->r, e, steps);
+    jsonOpen("steps", '[');
+    for (i = 0; i < PLACES; i++)
+    {
+        jsonOpen(NULL, '{');
+        jsonText("place", placeName(i));
+        jsonText("state", states[steps[i].state]);
+        jsonText("by", staffName(q->r, steps[i].by));
+        jsonNumber("when", (double)steps[i].when);
+        jsonClose('}');
+    }
+    jsonClose(']');
 }
 
 /* Writes a QR code as one long row of 0 and 1. The page draws the squares. */
@@ -168,7 +208,7 @@ static int isWaiting(const Request *q, const Exeat *e)
 
 static int wantsMoreTime(const Request *q, const Exeat *e)
 {
-    return e->moreTime != 0 && decidesFor(q->r, e, q->staff);
+    return canGiveTime(e, q->staff);
 }
 
 /* A warden sees the students of one hall. Student Affairs sees everybody. */
@@ -180,9 +220,9 @@ static int isOut(const Request *q, const Exeat *e)
            (q->role != ROLE_WARDEN || strcmp(q->r->students[i].hall, q->staff->hall) == 0);
 }
 
-static int isDecidedByMe(const Request *q, const Exeat *e)
+static int isAnsweredByMe(const Request *q, const Exeat *e)
 {
-    return strcmp(e->decidedBy, q->staff->id) == 0;
+    return strcmp(e->hostelBy, q->staff->id) == 0 || strcmp(e->decidedBy, q->staff->id) == 0;
 }
 
 /* Everything, or one student's exeats if the page sent a matric number. */
@@ -241,6 +281,7 @@ static void studentHome(const Request *q)
     jsonText("phone", phone);
     jsonYesNo("academic", s->academicHold);
     jsonYesNo("disciplinary", s->disciplinaryHold);
+    jsonText("warden", wardenOf(q->r, s->hall));
     jsonNumber("notice", NOTICE_HOURS);
     jsonNumber("perMonth", HOME_PER_MONTH);
 
@@ -251,7 +292,6 @@ static void studentHome(const Request *q)
         jsonOpen(NULL, '{');
         jsonText("name", typeName(type));
         jsonText("why", answer == ALLOWED ? "" : answerText(answer));
-        jsonText("decider", deciderName(q->r, s->hall, type));
         jsonClose('}');
     }
     jsonClose(']');
@@ -278,6 +318,10 @@ static void studentHome(const Request *q)
         {
             jsonOpen(NULL, '{');
             putExeat(q, e);
+            if (e->status == ST_PENDING || isUsable(e))
+            {
+                putSteps(q, e);
+            }
             if (isUsable(e))
             {
                 jsonText("pin", e->pin);        /* only the student ever sees the PIN */
@@ -295,9 +339,8 @@ static void studentHome(const Request *q)
 static void wardenHome(const Request *q)
 {
     putList(q, "waiting", isWaiting, MOST_ROWS);
-    putList(q, "more", wantsMoreTime, MOST_ROWS);
     putList(q, "out", isOut, MOST_ROWS);
-    putList(q, "decided", isDecidedByMe, 10);
+    putList(q, "decided", isAnsweredByMe, 10);
 }
 
 /* Returns 1 if no student before this one in the list lives in the same hall. */
@@ -336,7 +379,7 @@ static void putHalls(const Records *r)
         }
         jsonOpen(NULL, '{');
         jsonText("name", hall);
-        jsonText("warden", hallHasWarden(r, hall) ? deciderName(r, hall, DAY) : "");
+        jsonText("warden", wardenOf(r, hall));
         jsonNumber("students", total);
         jsonNumber("out", countOut(r, hall));
         jsonClose('}');
@@ -528,6 +571,7 @@ int showPass(Request *q, const Exeat *e, const char *can, const char *message)
     jsonOpen("pass", '{');
     putExeat(q, e);
     putStudent(q, e);
+    putSteps(q, e);
     jsonYesNo("sharing", e->sharing != SH_OFF);     /* only if it is on, never where */
     jsonClose('}');
     jsonClose('}');

@@ -131,6 +131,10 @@ void listHistory(const Records *r, const char *matric)
         printTime(e->returnBy);
         printStatus(e->status);
         printf("\n");
+        if (e->status == ST_PENDING)
+        {
+            printf("     Waits for: %s\n", placeName(whoseTurn(r, e) == ROLE_WARDEN ? PL_HOSTEL : PL_AFFAIRS));
+        }
         if (e->note[0] != '\0')
         {
             printf("     Note: %s\n", e->note);

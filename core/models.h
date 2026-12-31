@@ -19,6 +19,7 @@
 /* School rules: change a number here and the whole program follows it */
 #define NOTICE_HOURS     48   /* a home exeat needs this many hours of notice */
 #define HOME_PER_MONTH    1   /* home exeats allowed in one month             */
+#define ASK_PER_DAY      10   /* each request sends a message to the guardian */
 
 /* Rules about where students are */
 #define BUS_SPEED        50   /* km in one hour, for a bus on these roads      */
@@ -66,7 +67,10 @@ typedef struct {
     time_t returnBy;          /* latest return time                 */
     int    status;            /* ST_PENDING, ST_APPROVED, ...       */
     char   pin[7];            /* 6 digits and the ending '\0'       */
-    char   decidedBy[16];     /* staff ID                           */
+    char   hostelBy[16];      /* the warden who approved it first   */
+    time_t hostelAt;          /* when that was, or 0                */
+    char   decidedBy[16];     /* who gave the last answer           */
+    time_t decidedAt;         /* when that was, or 0                */
     char   note[120];         /* why it was refused                 */
     time_t exitTime;          /* 0 until security records it        */
     time_t returnTime;        /* 0 until security records it        */

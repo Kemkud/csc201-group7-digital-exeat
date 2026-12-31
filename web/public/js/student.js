@@ -4,7 +4,7 @@
  * student is out, it also shares the location and shows the road map.
  * This is the white copy, the original that the student fills in.
  */
-import { ask, clockTime, copy, dateValue, field, forC, goingTo, h, keep, lengthOf, lines, lock, now, qrCode, say, serial, stamp, sure, until, when, whenIn } from './ui.js';
+import { ask, clockTime, copy, dateValue, field, forC, goingTo, h, keep, lengthOf, lines, lock, now, qrCode, say, serial, signatures, stamp, sure, until, when, whenIn } from './ui.js';
 import { calmly } from './live.js';
 import { facts, roadMap, whereabouts } from './roadmap.js';
 import { askPermission, follow, state as phone } from './sharing.js';
@@ -20,6 +20,9 @@ const about = {
 /* Other names for towns that students may write */
 const nicknames = { lagos: 'Lagos Mainland', ife: 'Ile-Ife', benin: 'Benin City', ekiti: 'Ado-Ekiti', ijebu: 'Ijebu-Ode', shagamu: 'Sagamu', ogbomosho: 'Ogbomoso', ilesha: 'Ilesa', oshogbo: 'Osogbo' };
 let towns = null;                                   // the list of towns, once it has been asked for
+
+/* The office that refused an exeat, for inside a sentence */
+const officeIn = (e) => (e.office === 'Hostel' ? 'the hostel' : e.office || e.decidedBy);
 
 export function studentPage(place, refresh) {
   const top = h('div', { class: 'top-notes' });
@@ -45,23 +48,24 @@ export function studentPage(place, refresh) {
     const data = e.data;
     const usable = Boolean(e.pin);
     const isNew = lastStatus !== null && lastStatus !== `${e.id} ${e.status}`;
-    const stampLine = { Approved: data.me.hall, Out: clockTime(e.exitTime), Overdue: 'Come back now' }[e.status];
+    const stampLine = { Approved: 'Student Affairs', Out: clockTime(e.exitTime), Overdue: 'Come back now' }[e.status];
+    const waiting = { Hostel: data.warden ? `Waiting for ${data.warden}` : 'Waiting', 'Student Affairs': 'Waiting for an answer', 'Main gate': 'When you leave' };
 
     return h('article', { class: 'slip original' },
       h('header', {},
         h('h2', {}, usable ? 'Exeat pass' : 'Exeat request'),
         serial(e.id)),
-      h('p', { class: 'who' }, data.me.name),
-      h('p', { class: 'id' }, `${data.me.id}, ${data.me.hall}`),
+      h('div', { class: 'owner' },
+        h('div', {}, h('p', { class: 'who' }, data.me.name), h('p', { class: 'id' }, `${data.me.id}, ${data.me.hall}`)),
+        usable ? stamp(e.status, stampLine, isNew) : null),
       lines(
         ['To', goingTo(e)],
         ['For', e.reason],
         ['Leaves', when(e.leaveAt)],
-        ['Back by', [when(e.returnBy), e.status === 'Out' ? h('small', {}, until(e.returnBy)) : null], e.status === 'Overdue' ? 'late' : ''],
-        usable ? null : ['Waiting for', data.types.find((type) => type.name === e.type).decider]),
-      usable ? h('div', { class: 'signed' }, h('p', {}, h('span', {}, 'Approved by'), h('b', {}, e.decidedBy)), stamp(e.status, stampLine, isNew)) : null,
+        ['Back by', [when(e.returnBy), e.status === 'Out' ? h('small', {}, until(e.returnBy)) : null], e.status === 'Overdue' ? 'late' : '']),
+      signatures(e.steps ?? [], waiting[usable ? 'Main gate' : e.office]),
       e.status === 'Overdue' ? h('p', { class: 'warning' }, `You are ${e.late} late. Come back, or ask for more time below.`) : null,
-      e.moreTime ? h('p', { class: 'note' }, `You asked to come back by ${whenIn(e.moreTime)} instead. Until somebody answers, the old time counts.`) : null,
+      e.moreTime ? h('p', { class: 'note' }, `You asked to come back by ${whenIn(e.moreTime)} instead. Until Student Affairs answers, the old time counts.`) : null,
       e.note ? h('p', { class: 'note' }, e.note) : null,
       usable ? h('div', { class: 'gatepart' },
         h('div', { class: 'tear' }),
@@ -88,7 +92,7 @@ export function studentPage(place, refresh) {
           class: 'button plain',
           onclick: async () => {
             const question = isRequest ? 'Cancel this request?' : `Cancel your exeat to ${e.destination}?`;
-            const detail = isRequest ? '' : `The PIN stops working, and ${data.guardian} is told.`;
+            const detail = isRequest ? `${data.guardian} is told.` : `The PIN stops working, and ${data.guardian} is told.`;
             if (await sure(question, detail, isRequest ? 'Cancel request' : 'Cancel exeat', 'Keep it')) await send('cancel', { id: e.id });
           },
         }, isRequest ? 'Cancel request' : 'Cancel exeat'));
@@ -369,7 +373,7 @@ export function studentPage(place, refresh) {
       }),
       h('span', {},
         h('b', {}, `${type.name} exeat`),
-        h('small', {}, type.why ? h('em', {}, type.why) : `${typeof about[type.name] === 'string' ? about[type.name] : about[type.name](data)} ${type.decider} decides.`))));
+        h('small', {}, type.why ? h('em', {}, type.why) : typeof about[type.name] === 'string' ? about[type.name] : about[type.name](data)))));
 
     renewTimes = () => {
       suggestTimes();
@@ -408,7 +412,7 @@ export function studentPage(place, refresh) {
       dates,
       answer,
       closedNote(data),
-      h('p', { class: 'note' }, `If it is approved, ${data.guardian} (${data.phone}) is told the dates.`),
+      h('p', { class: 'note' }, `${data.guardian} (${data.phone}) is told as soon as you send this. ${data.warden ? `The hostel (${data.warden}) answers first, then Student Affairs` : 'Student Affairs answers'}. The main gate comes last.`),
       h('div', { class: 'buttons' }, h('button', { class: 'button', disabled: allBlocked }, 'Send request')));
   }
 
@@ -423,7 +427,7 @@ export function studentPage(place, refresh) {
   function stub(e) {
     const back = dateValue(e.leaveAt) === dateValue(e.returnTime) ? `at ${clockTime(e.returnTime)}` : whenIn(e.returnTime);
     const detail = {
-      Refused: `Refused: ${e.note}`,
+      Refused: `Refused by ${officeIn(e)}: ${e.note}`,
       Cancelled: 'You cancelled it.',
       Expired: 'It was not used in time.',
       Returned: `Back ${back}.`,
@@ -444,7 +448,8 @@ export function studentPage(place, refresh) {
       found.push({ id: 'hold', bad: true, title: `You are on ${kinds} hold`, text: 'See Student Affairs to clear it. Until then you can ask for an emergency exeat only.' });
     }
     if (last?.status === 'Refused' && last.leaveAt > now() - 86400) {
-      found.push({ id: 'refused', bad: true, title: `${last.decidedBy} refused your exeat to ${last.destination}`, text: last.note });
+      const office = officeIn(last);
+      found.push({ id: 'refused', bad: true, title: `${office[0].toUpperCase()}${office.slice(1)} refused your exeat to ${last.destination}`, text: `${last.decidedBy}: ${last.note}` });
     }
     if (last?.status === 'Expired' && last.leaveAt > now() - 2 * 86400) {
       found.push({ id: 'expired', title: `Your exeat to ${last.destination} has expired`, text: 'It was not used in time. You can ask for a new one.' });
@@ -457,7 +462,7 @@ export function studentPage(place, refresh) {
       const open = data.exeats.find((e) => OPEN.includes(e.status));
       const status = open ? `${open.id} ${open.status}` : 'none';
       if (lastStatus !== null && lastStatus !== status) scrollTo({ top: 0 });       // show what has just changed
-      const shared = { me: data.me, types: data.types, guardian: data.guardian };
+      const shared = { me: data.me, guardian: data.guardian, warden: data.warden };
       keep(top, open ? [] : notes(data), (note) => h('div', { class: `notice${note.bad ? ' bad' : ''}` }, h('b', {}, note.title), h('p', {}, note.text)));
       if (open) {
         keep(main, [{ ...open, data: shared }], pass, () => 'pass');

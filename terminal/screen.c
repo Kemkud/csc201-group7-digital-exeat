@@ -8,8 +8,10 @@
 #include "screen.h"
 #include "input.h"
 #include "../core/answers.h"
+#include "../core/approval.h"
 #include "../core/dates.h"
 #include "../core/records.h"
+#include "../core/rules.h"
 #include "../lib/qrcodegen.h"
 
 #ifdef _WIN32
@@ -123,25 +125,59 @@ void printStatus(int status)
     printColour(colour, statusName(status));
 }
 
+/* Prints one line of a form: what it is, and what is written there. */
+void printLine(const char *label, const char *value)
+{
+    printf("  %-17s%s\n", label, value);
+}
+
+/* Prints who has agreed so far: the hostel, Student Affairs and the main gate. */
+static void printSteps(const Records *r, const Exeat *e)
+{
+    static const char *words[] = { "-", "Waiting", "", "Skipped" };
+    Step steps[PLACES];
+    char text[100];
+    char when[20];
+    int  who;
+    int  i;
+
+    readSteps(r, e, steps);
+    for (i = 0; i < PLACES; i++)
+    {
+        if (steps[i].state != SP_DONE)
+        {
+            printLine(placeName(i), words[steps[i].state]);
+            continue;
+        }
+        who = findStaff(r, steps[i].by);
+        formatDateTime(steps[i].when, when, sizeof when);
+        snprintf(text, sizeof text, "%s, %s", who == -1 ? steps[i].by : r->staff[who].name, when);
+        printLine(placeName(i), text);
+    }
+}
+
 /* Prints the details of one exeat. The pass, the approval and the gate all use it. */
 void printExeat(const Records *r, const Exeat *e)
 {
     const Student *s = &r->students[findStudent(r, e->matric)];
-    char leave[20];
-    char back[20];
+    char text[100];
 
-    formatDateTime(e->leaveAt, leave, sizeof leave);
-    formatDateTime(e->returnBy, back, sizeof back);
-
-    printf("  Student       %s\n", s->name);
-    printf("  Matric no.    %s\n", s->matric);
-    printf("  Hall          %s\n", s->hall);
-    printf("  Exeat         No. %06d, %s, to %s\n", e->id, typeName(e->type), e->destination);
-    printf("  Leaves        %s\n", leave);
-    printf("  Back by       %s\n", back);
-    printf("  Status        ");
+    printLine("Student", s->name);
+    printLine("Matric no.", s->matric);
+    printLine("Hall", s->hall);
+    snprintf(text, sizeof text, "No. %06d, %s, to %s", e->id, typeName(e->type), e->destination);
+    printLine("Exeat", text);
+    formatDateTime(e->leaveAt, text, sizeof text);
+    printLine("Leaves", text);
+    formatDateTime(e->returnBy, text, sizeof text);
+    printLine("Back by", text);
+    printf("  %-17s", "Status");
     printStatus(e->status);
     printf("\n");
+    if (e->status == ST_PENDING || isUsable(e))
+    {
+        printSteps(r, e);
+    }
 }
 
 /*

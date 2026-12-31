@@ -203,6 +203,18 @@ export function lines(...rows) {
     h('div', { class: kind }, h('dt', {}, label), h('dd', {}, value))));
 }
 
+/*
+ * The three places that must agree, one after the other, like the boxes for signatures on
+ * a paper form. waiting: what stands in the box of the one whose turn it is.
+ */
+export function signatures(steps, waiting = '') {
+  const words = { waits: waiting, later: 'Not yet', skipped: 'Skipped' };
+  return h('ol', { class: 'signatures', 'aria-label': 'Approvals' }, steps.map(({ place, state, by, when: time }) => h('li', { class: state },
+    h('span', {}, place),
+    state === 'done' ? h('b', {}, time ? clockTime(time) : 'Yes') : null,
+    h('small', {}, state !== 'done' ? words[state] : time && dayName(time) !== 'Today' ? `${dayName(time)}, ${by}` : by))));
+}
+
 const stampWords = {
   Approved: ['Approved', 'violet'], Out: ['Out', 'violet'], Overdue: ['Overdue', 'red'], Refused: ['Refused', 'red'],
   Returned: ['Returned', 'violet'], 'Returned late': ['Late', 'red'], Cancelled: ['Cancelled', 'grey'], Expired: ['Expired', 'grey'],

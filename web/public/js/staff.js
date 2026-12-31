@@ -1,7 +1,8 @@
 /*
  * staff.js
- * The parts that hall wardens and Student Affairs share: slips to decide on, and
- * the list of students who are out. The warden's page is the pink copy.
+ * The parts that the hostel and Student Affairs share: slips to decide on, and the list
+ * of students who are out. The page of the hall warden, who is the hostel management, is
+ * the pink copy.
  */
 import { ask, field, goingTo, h, keep, lines, lock, phoneLink, say, serial, stamp, until, when, whenIn } from './ui.js';
 
@@ -55,6 +56,7 @@ export function requestSlip(e, { hold, refresh }) {
       ['For', e.reason],
       ['Leaves', when(e.leaveAt)],
       ['Back by', when(e.returnBy)],
+      e.office === 'Hostel' ? null : ['Hostel', e.hostelBy ? `Approved by ${e.hostelBy}, ${whenIn(e.hostelAt)}` : `${e.hall} has no warden`],
       standing(e),
       ['Guardian', [`${e.guardian}, `, phoneLink(e.phone)]]),
     h('p', { class: 'note' }, 'Asked ', until(e.sentAt), '.'),
@@ -98,6 +100,15 @@ export function outRow(e) {
       e.journey ? h('p', {}, h('a', { href: `#map/${e.id}` }, 'Show on the map')) : null));
 }
 
+/* What has happened to a request, in words: "Waiting for Student Affairs" */
+export function progress(e) {
+  const office = e.office === 'Hostel' ? 'the hostel' : e.office;
+  return e.status === 'Pending' ? `Waiting for ${office}` : e.status === 'Refused' && office ? `Refused by ${office}` : e.status;
+}
+
+/* The student who wants to leave soonest needs an answer first. */
+export const byLeaving = (a, b) => a.leaveAt - b.leaveAt || a.sentAt - b.sentAt;
+
 /* Late students first, then the ones who are due back soonest */
 export const byReturn = (a, b) => (b.status === 'Overdue') - (a.status === 'Overdue') || a.returnBy - b.returnBy;
 
@@ -121,22 +132,19 @@ export function group(title, empty, className = 'slips') {
 export function wardenPage(place, refresh, hold) {
   const tools = { refresh, hold };
   const waiting = group('Requests', 'No requests are waiting for you.');
-  const more = group('More time', '');
   const out = group('Out now', 'Everybody is in the hall.', 'rows');
   const decided = group('Your last answers', '', 'rows');
   place.append(h('div', { class: 'two' },
-    h('div', {}, waiting.element, more.element),
+    h('div', {}, waiting.element),
     h('div', {}, out.element, decided.element)));
 
   return {
     update(data) {
-      waiting.show([...data.waiting].reverse(), (e) => requestSlip(e, tools));      // the one that waits longest first
-      more.show(data.more, (e) => moreTimeSlip(e, tools));
-      more.element.hidden = data.more.length === 0;
+      waiting.show([...data.waiting].sort(byLeaving), (e) => requestSlip(e, tools));
       out.show([...data.out].sort(byReturn), outRow);
       decided.show(data.decided, (e) => h('article', { class: 'row' },
         h('div', {}, h('b', {}, e.name), h('p', {}, `${goingTo(e)}, ${whenIn(e.leaveAt)}`)),
-        h('div', {}, h('p', {}, e.status), e.note ? h('p', {}, e.note) : null)));
+        h('div', {}, h('p', {}, progress(e)), e.note ? h('p', {}, e.note) : null)));
       decided.element.hidden = data.decided.length === 0;
     },
   };

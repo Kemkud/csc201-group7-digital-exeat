@@ -66,7 +66,6 @@ int updateStatuses(Records *r, time_t now)
             continue;
         }
         s = &r->students[findStudent(r, e->matric)];
-        message[0] = '\0';
         if (e->status == ST_OUT)
         {
             e->status = ST_OVERDUE;
@@ -75,17 +74,12 @@ int updateStatuses(Records *r, time_t now)
         }
         else
         {
-            if (e->status == ST_APPROVED)
-            {
-                sprintf(message, "%s did not use the exeat to %s. It has expired.",
-                        s->name, e->destination);
-            }
+            sprintf(message, e->status == ST_APPROVED ? "%s did not use the exeat to %s. It has expired."
+                                                      : "%s asked for an exeat to %s. It was not approved in time.",
+                    s->name, e->destination);
             e->status = ST_EXPIRED;
         }
-        if (message[0] != '\0')
-        {
-            sendNotice(r, s, message, now);
-        }
+        sendNotice(r, s, message, now);
     }
 
     if (changed > 0)

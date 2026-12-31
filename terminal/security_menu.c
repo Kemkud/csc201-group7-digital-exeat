@@ -1,6 +1,7 @@
 /*
  * security_menu.c
- * The screens at the main gate: check a PIN, compare the ID card, record the time.
+ * The screens at the main gate, which agrees last: check a PIN, compare the ID card,
+ * then approve the exit or record the return.
  */
 #include <stdio.h>
 #include <string.h>
@@ -14,7 +15,7 @@
 #include "../core/rules.h"
 #include "../core/status.h"
 
-/* Shows a pass, asks for the ID card, then records the exit or the return. */
+/* Shows a pass, asks for the ID card, then approves the exit or records the return. */
 static void checkCard(Records *r, const Staff *me, int position)
 {
     const Exeat *e = &r->exeats[position];
@@ -43,7 +44,7 @@ static void checkCard(Records *r, const Staff *me, int position)
 
     if (e->status == ST_APPROVED)
     {
-        showResult(r, letOut(r, e->id, me, now), "EXIT RECORDED", before);
+        showResult(r, letOut(r, e->id, me, now), "EXIT APPROVED", before);
         return;
     }
     answer = letIn(r, e->id, me, now);
@@ -95,7 +96,7 @@ static void matricScreen(Records *r, const Staff *me)
     position = findByMatric(r, matric);
     if (position == -1)
     {
-        showResult(r, NOT_USABLE, "", r->noticeCount);
+        showResult(r, whyNoPass(r, matric), "", r->noticeCount);
     }
     else
     {

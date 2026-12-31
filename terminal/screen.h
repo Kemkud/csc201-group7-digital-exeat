@@ -14,6 +14,7 @@ void showTyping(int on);
 void printTitle(const char *title);
 void printColour(int colour, const char *text);
 void printStatus(int status);
+void printLine(const char *label, const char *value);
 void printExeat(const Records *r, const Exeat *e);
 int  showMenu(const char *title, const char *options[], int count, const char *zeroOption);
 void printWrapped(const char *text);

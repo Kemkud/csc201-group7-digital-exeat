@@ -2,28 +2,38 @@
 
 **CSC 201: Computer Programming (C), Group 7, Fountain University, Osogbo**
 
-Digital passes in place of paper exeat booklets. Students ask on their phones, a hall warden or Student Affairs answers, the guardian is told, and security scans one code at the gate. While a student is away, the guardian and Student Affairs can follow the trip on a map.
+Digital passes in place of paper exeat booklets. A student asks on a phone, and the guardian is told at once. The hostel approves first, then Student Affairs, and the main gate gives the final approval by scanning one code. While the student is away, the guardian and Student Affairs can follow the trip on a map.
 
 **Try it: <https://digital-exeat.businesskemkud2000.workers.dev>**
 
-![The pages of the student, the warden, the gate, Student Affairs and the guardian side by side](screenshots/01-five-pages.png)
+![The pages of the student, the hostel, Student Affairs, the main gate and the guardian side by side](screenshots/01-five-pages.png)
 
 The project shows the Week 8 topic, Functions and Modular Program Design. Every rule is a C function that is written once, and two programs use it: the website and a program for the terminal. The project is split into [16 parts](#the-16-parts), one for each member of the group.
 
 This is a class project. It is not an official website of the university, and every person in it is made up.
 
+## Who approves an exeat
+
+1. The student sends a request. The guardian gets a message about it at that moment.
+2. The hostel management approves first. That is the hall warden.
+3. Student Affairs approves next. Now the pass appears on the student's phone, with a PIN and a QR code.
+4. Security at the main gate gives the final approval. The officer scans the code, compares the ID card and approves the exit.
+
+Every kind of exeat takes these steps, an emergency too. The student sees on the slip who has signed and who is next. If the hostel or Student Affairs refuses, the request ends there, the student reads the reason, and the guardian is told. If a hall has no warden, Student Affairs decides alone.
+
 ## What it does
 
-- Opens a different page for students, hall wardens, Student Affairs, security and guardians.
+- Opens a different page for students, hostel management, Student Affairs, security and guardians.
 - Blocks a student who is on academic or disciplinary hold before a request can be sent.
-- Creates a PIN and a QR code when a request is approved. One code covers one trip: out once, back once.
-- Tells the guardian about the approval, the exit, the return and a missed return time.
+- Takes every request to the hostel, to Student Affairs and to the main gate, in that order.
+- Creates a PIN and a QR code when Student Affairs has approved. One code covers one trip: out once, back once.
+- Tells the guardian about the request at once, and then about the answer, the exit, the return and a missed return time.
 - Records the exact time of every exit and return, and which officer recorded it.
 - Flags a late student by itself, even when nobody is using the site. Coming back late puts the student on hold.
 - Draws the road map of every trip, with the time at each stop on the way there and on the way back.
 - Shows Student Affairs all the students who are away on one live map, and shows each guardian their own student.
 - Warns when a student can no longer be back in time, before the student is late.
-- Lets a student who is out ask for more time.
+- Lets a student who is out ask Student Affairs for more time.
 - Blocks home exeats on closed dates, such as exam weeks.
 - Updates every open page at once. The pass appears on the student's phone the moment it is approved.
 - Shows the pass without a network, because the gate may be far from the Wi-Fi.
@@ -45,7 +55,7 @@ A phone that cannot find its place is no problem. The student chooses a stop on 
 The location is private:
 
 - It is recorded only between the gate and the return, and only while the student shares it. The student can stop at any time.
-- Only the student, the guardian with the link, and Student Affairs can see it. Wardens and security cannot.
+- Only the student, the guardian with the link, and Student Affairs can see it. The hostel and security cannot.
 - The guardian's link closes a day after the return. Every place is deleted a week after the return.
 - The service that sends the map, Google or OpenStreetMap, can see which area is on the screen. It gets no names.
 
@@ -61,10 +71,10 @@ Its clock can be moved forward. That is how a trip of three days, or a late retu
 
 1. Open the site and choose **Try it with made-up students**. On a laptop, all five pages are next to each other.
 2. Look at Kunle on the page of Student Affairs. He cannot be back in time, so the program says so before he is late.
-3. As Aisha, ask for a **day exeat** to Ilorin. The request appears on the warden's page without reloading.
-4. Approve it as the warden. The pass appears on Aisha's page. Press **Share my location** there.
-5. Type her PIN at the gate and let her out. To use phones as well, choose **Add a phone** and scan the pass with the gate's camera.
-6. Open the link in the message on the guardian's page.
+3. As Aisha, ask for a **day exeat** to Ilorin. The guardian's page gets a message at once, and the request appears on the hostel's page without reloading.
+4. Approve it as the hostel. It moves on to Student Affairs. Approve it there too, and the pass appears on Aisha's page. Press **Share my location** there.
+5. Type her PIN at the main gate and choose **Approve exit**. To use phones as well, choose **Add a phone** and scan the pass with the gate's camera.
+6. Open the link in the newest message on the guardian's page.
 7. Choose **Play the trip**. The clock runs fast, and Aisha travels on the map of Student Affairs and on the guardian's page until she arrives. Choose it again to bring her back to the gate.
 8. Let her in with the same PIN. Then type the PIN a third time. It is refused.
 9. By now Kunle is overdue. At the gate, choose **Lost PIN?**, type his matric number `MTH/24/0019` and let him in. The return is late, so he goes on hold.
@@ -101,8 +111,8 @@ The first time, the program fills itself with made-up people. All of them have t
 | Student, clear | `CSC/24/0101` |
 | Student on disciplinary hold | `CSC/24/0102` |
 | Student who is overdue | `ECO/24/0078` |
-| Hall warden, Hall 1 | `W01` |
-| Hall warden, Hall 2 | `W02` |
+| Hostel management, Hall 1 | `W01` |
+| Hostel management, Hall 2 | `W02` |
 | Student Affairs | `SA01` |
 | Security | `SEC01` |
 
@@ -132,8 +142,8 @@ The files in `core`:
 | `models.h` | The structures and limits that all files share |
 | `rules.c` | Every rule about who may leave and when |
 | `requests.c` | What a student can do: apply, cancel, ask for more time |
-| `approval.c` | Where staff approve or refuse |
-| `gate.c` | The PIN, and every exit and return |
+| `approval.c` | Whose turn it is, and the approvals of the hostel and Student Affairs |
+| `gate.c` | The PIN, the final approval at the gate, and every exit and return |
 | `status.c` | The checks that the program runs by itself |
 | `records.c` | Finds, adds and changes people and closed dates |
 | `reports.c` | Totals, and the file for Excel |
@@ -164,7 +174,7 @@ A browser cannot run C by itself, so `web/build.sh` compiles the C code to WebAs
 | Parameters and arguments | `sendNotice(r, s, message, now)` receives a different student and message each time |
 | Return types | `int checkEligibility()`, `float onTimeRate()`, `double kmBetween()`, `char askYesNo()`, `void printTitle()` |
 | Modularity | Each `.c` file has one job and a `.h` file that declares its functions |
-| Code reuse | `sendNotice()` is written once and called from seven places. The whole `core` folder is used by two programs. |
+| Code reuse | `sendNotice()` is written once and called from nine places. The whole `core` folder is used by two programs. |
 
 ## Tests
 
@@ -173,7 +183,7 @@ gcc -std=c99 core/*.c lib/*.c terminal/platform.c tests/test_core.c -lm -o test_
 gcc -std=c99 core/*.c lib/*.c web/c/*.c tests/test_web.c -lm -o test_web
 ```
 
-Run both from this folder. They should end with `266 checks passed, 0 failed.` and `111 checks passed, 0 failed.` The second one also sends 20,000 random requests to prove that strange input cannot crash the site. GitHub runs both after every change, on Windows and Linux.
+Run both from this folder. They should end with `288 checks passed, 0 failed.` and `122 checks passed, 0 failed.` The second one also sends 20,000 random requests to prove that strange input cannot crash the site. GitHub runs both after every change, on Windows and Linux.
 
 ## Host it
 
@@ -216,7 +226,7 @@ Never put a key in a file of this repository.
 - Google's map needs a key from the person who [hosts the site](#host-it), and the free key has a daily limit.
 - Expected times assume that a bus makes 50 km in an hour. The number is `BUS_SPEED` in `core/models.h`. The roads are simplified, so a distance can be a few percent off.
 - Email and SMS were tested with a stand-in for each service, not with a real account.
-- The 48 hours of notice and the one home exeat a month are our starting values, not the university's rules. Change them in `core/models.h`.
+- The 48 hours of notice, the one home exeat a month and the 10 requests a day are our starting values, not the university's rules. Change them in `core/models.h`.
 - A real launch needs the agreement of Student Affairs, the students and their guardians, because the site would hold personal details and locations.
 
 ## The 16 parts

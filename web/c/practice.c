@@ -6,7 +6,6 @@
  * days, or a late return, can be shown in one minute.
  */
 #include <stdio.h>
-#include <stdlib.h>
 #include "practice.h"
 #include "form.h"
 #include "json.h"
@@ -19,7 +18,8 @@
 #include "../../core/status.h"
 #include "../../core/storage.h"
 
-#define MOST_AHEAD (90L * 24 * 3600)    /* 90 days */
+#define MOST_AHEAD   (90L * 24 * 3600)  /* 90 days */
+#define COPY_VERSION 2                  /* goes up when older copies no longer fit the program */
 
 static int  practice = 0;           /* 1 in a practice copy, 0 on the real website */
 static long ahead = 0;              /* how far the clock has been moved, in seconds */
@@ -47,13 +47,20 @@ static void setAhead(long seconds)
 
     ahead = seconds;
     setClockAhead(ahead);
-    sprintf(text, "%ld\n", ahead);
+    sprintf(text, "%ld %d\n", ahead, COPY_VERSION);
     writeFile("practice.txt", text);
 }
 
-/* Fills this copy with the made-up people. */
-static int fillWithSample(Records *r)
+/* Fills this copy with the made-up people, at the real time. */
+static int startAgain(Records *r)
 {
+    int i;
+
+    for (i = 0; i < r->exeatCount; i++)
+    {
+        deleteTrail(r->exeats[i].id);
+    }
+    setAhead(0);
     loadSample(r, timeNow());
     updateStatuses(r, timeNow());
     return saveAll(r);
@@ -63,15 +70,19 @@ static int fillWithSample(Records *r)
 int loadPractice(Records *r)
 {
     char text[24];
+    int  version = 0;
 
     if (readFile("practice.txt", text, sizeof text) == -1)
     {
-        setAhead(0);                        /* a new copy */
-        return fillWithSample(r);
+        return startAgain(r);               /* a new copy */
     }
-    ahead = atol(text);
+    sscanf(text, "%ld %d", &ahead, &version);
     setClockAhead(ahead);
-    return loadAll(r) == 1;
+    if (loadAll(r) != 1)
+    {
+        return 0;
+    }
+    return version == COPY_VERSION || startAgain(r);
 }
 
 /* Moves the clock forward, and does what time does. Returns 0 if it cannot go further. */
@@ -117,7 +128,7 @@ int doTravel(Request *q)
     i = findByMatric(q->r, matric);
     if (i == -1 || q->r->exeats[i].exitTime == 0)
     {
-        return refuse(200, "The student is still at school. Approve the exeat first, and let the student out at the gate.");
+        return refuse(200, "The student is still at school. The hostel and Student Affairs approve the exeat first, then the gate.");
     }
     e = &q->r->exeats[i];
     if (e->sharing != SH_PRETEND)
@@ -149,14 +160,7 @@ int doTravel(Request *q)
 /* Starts again with the same made-up people and the real time. */
 int doAgain(Request *q)
 {
-    int i;
-
-    for (i = 0; i < q->r->exeatCount; i++)
-    {
-        deleteTrail(q->r->exeats[i].id);
-    }
-    setAhead(0);
-    fillWithSample(q->r);
+    startAgain(q->r);
     q->now = timeNow();
     return showPeople(q);
 }

@@ -11,7 +11,7 @@ import { calmly, listen } from './live.js';
 
 const VIEWS = {
   Student: { paper: 'white', title: 'Student', open: studentPage },
-  Warden: { paper: 'pink', title: 'Hall warden', open: wardenPage },
+  Warden: { paper: 'pink', title: 'Hostel management', open: wardenPage },
   'Student Affairs': { paper: 'green', title: 'Student Affairs', open: affairsPage },
   Security: { paper: 'yellow', title: 'Main gate', open: gatePage },
 };

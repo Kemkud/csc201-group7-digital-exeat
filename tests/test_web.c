@@ -201,15 +201,25 @@ static void testPractice(void)
              day(0, "09%3A00"), day(0, "17%3A00"));
     check("a student cannot be a warden", askAs(STUDENT, "action=approve&id=8") == 403);
     check("the request is sent", askAs(STUDENT, form) == 200 && isDone());
+    check("the guardian hears about it at once", ask("action=inbox&matric=CSC/24/0101") == 200 && says("Aisha Bello has asked for an exeat: Day, to Osogbo town."));
     check("only one at a time", askAs(STUDENT, form) == 200 && !isDone() && says("not finished"));
     check("a student on hold is blocked", askAs("CSC/24/0102", form) == 200 && says("disciplinary hold"));
     check("quotes survive", askAs(STUDENT, "action=home") == 200 && says("Buy \\\"C\\\" textbooks"));
     check("no PIN before approval", !says("\"pin\""));
 
+    check("the student sees where it is", says("\"office\":\"Hostel\"") && says("{\"place\":\"Hostel\",\"state\":\"waits\"") && says("\"warden\":\"Mrs Folake Adeyemi\""));
+
     check("the wrong warden cannot approve", askAs("W01", "action=approve&id=13") == 200 && !isDone());
-    check("the warden sees it", askAs(WARDEN, "action=home") == 200 && says("\"waiting\":[{\"id\":13"));
-    check("the warden approves", askAs(WARDEN, "action=approve&id=13") == 200 && isDone());
-    check("the warden never sees the PIN", askAs(WARDEN, "action=home") == 200 && !says("\"pin\""));
+    check("Student Affairs cannot be first", askAs(AFFAIRS, "action=approve&id=13") == 200 && !isDone());
+    check("and does not see it yet", askAs(AFFAIRS, "action=home") == 200 && says("\"waiting\":[{\"id\":11"));
+    check("the gate is told that it is not approved", askAs(GATE, "action=look&matric=CSC/24/0101") == 200 && !isDone() && says("not approved yet"));
+    check("the hostel sees it", askAs(WARDEN, "action=home") == 200 && says("\"waiting\":[{\"id\":13"));
+    check("the hostel approves", askAs(WARDEN, "action=approve&id=13") == 200 && isDone() && says("Student Affairs is next"));
+    check("still no PIN", askAs(STUDENT, "action=home") == 200 && !says("\"pin\"") && says("\"office\":\"Student Affairs\"") &&
+          says("{\"place\":\"Hostel\",\"state\":\"done\",\"by\":\"Mrs Folake Adeyemi\""));
+    check("now Student Affairs sees it", askAs(AFFAIRS, "action=home") == 200 && says("\"waiting\":[{\"id\":13") && says("\"hostelBy\":\"Mrs Folake Adeyemi\""));
+    check("Student Affairs approves", askAs(AFFAIRS, "action=approve&id=13") == 200 && isDone());
+    check("the hostel never sees the PIN", askAs(WARDEN, "action=home") == 200 && !says("\"pin\"") && says("\"decided\":[{\"id\":13"));
     askAs(STUDENT, "action=home");
     findPin(pin);
     check("the student gets a PIN and a QR code", strcmp(pin, "000000") != 0 && says("\"qr\":\"1111111"));
@@ -220,6 +230,7 @@ static void testPractice(void)
     check("a student cannot use the gate", askAs(STUDENT, form) == 403);
     check("the gate finds the pass", askAs(GATE, form) == 200 && says("\"can\":\"out\"") && says("Aisha Bello"));
     check("the gate does not see the guardian", !says("Mrs Bello"));
+    check("it sees who has approved", says("\"by\":\"Mrs Folake Adeyemi\"") && says("\"by\":\"Mrs Kemi Adebayo\"") && says("{\"place\":\"Main gate\",\"state\":\"waits\""));
     check("the exit is recorded", askAs(GATE, "action=out&id=13") == 200 && isDone());
     when = strstr(outputPlace(), "\"when\":");
     snprintf(left, sizeof left, "\"exitTime\":%.10s", when == NULL ? "" : when + 7);
@@ -228,8 +239,9 @@ static void testPractice(void)
 
     snprintf(form, sizeof form, "action=more&id=13&back=%s&why=Traffic", day(0, "19%3A00"));
     check("the student asks for more time", askAs(STUDENT, form) == 200 && isDone());
-    check("the warden sees that", askAs(WARDEN, "action=home") == 200 && says("\"more\":[{\"id\":13"));
-    check("the warden agrees", askAs(WARDEN, "action=decidemore&id=13&agreed=1") == 200 && isDone());
+    check("Student Affairs sees that", askAs(AFFAIRS, "action=home") == 200 && says("\"more\":[{\"id\":13"));
+    check("the hostel does not decide on it", askAs(WARDEN, "action=decidemore&id=13&agreed=1") == 403);
+    check("Student Affairs agrees", askAs(AFFAIRS, "action=decidemore&id=13&agreed=1") == 200 && isDone());
 
     ask("action=clock&hours=24");
     check("the student becomes overdue without help", askAs(STUDENT, "action=home") == 200 && says("\"status\":\"Overdue\""));
@@ -247,6 +259,10 @@ static void testPractice(void)
     check("the copy wakes up with the same clock", nextTick() > 0 && startWebsite(1) == 1 &&
           askAs(STUDENT, "action=home") == 200 && says("Returned late"));
     check("start again", ask("action=again") == 200 && askAs(STUDENT, "action=home") == 200 && !says("Returned late"));
+    askAs("W01", "action=approve&id=12");
+    hostWrite("practice.txt", "86400\n");
+    check("a copy from an older version starts again", startWebsite(1) == 1 && strcmp(findFile("practice.txt")->text, "0 2\n") == 0 &&
+          askAs("W01", "action=home") == 200 && says("\"waiting\":[{\"id\":12"));
     while (ask("action=clock&hours=24") == 200 && isDone())
     {
         /* keep going until the clock refuses */
@@ -306,6 +322,7 @@ static void testMap(void)
     check("a request without a town is not", askAs("MCB/23/0045", "action=apply&type=Day&destination=Ede&reason=Visit&leave=01/01/2030+10:00&back=01/01/2030+12:00") == 200 &&
           says("nearest town"));
     askAs(WARDEN, "action=approve&id=13");
+    askAs(AFFAIRS, "action=approve&id=13");
     check("the pass shows the plan", askAs(STUDENT, "action=home") == 200 && says("\"stage\":\"Planned\"") && says("\"sharing\":0") && says("\"thereKnown\":\"expected\""));
     check("the trip cannot be played yet", ask("action=travel&matric=CSC/24/0101") == 200 && says("still at school"));
     ask("action=clock&hours=1");
@@ -347,6 +364,7 @@ static void testMap(void)
              day(0, "10%3A00"), day(0, "18%3A00"));
     askAs(STUDENT, form);
     askAs(WARDEN, "action=approve&id=14");
+    askAs(AFFAIRS, "action=approve&id=14");
     askAs(STUDENT, "action=share&id=14&on=1");
     askAs(GATE, "action=out&id=14");
     check("a phone sends where it is", askAs(STUDENT, "action=where&id=14&places=7.75,4.55,20,95;7.7601,4.5502,15,5") == 200 && isDone());

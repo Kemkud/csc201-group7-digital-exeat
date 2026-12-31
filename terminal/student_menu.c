@@ -41,6 +41,7 @@ static void applyScreen(Records *r, const Student *me)
         "Emergency exeat   for something that cannot wait"
     };
     Exeat wanted;
+    int   before = r->noticeCount;
     int   answer;
     int   id;
 
@@ -84,7 +85,7 @@ static void applyScreen(Records *r, const Student *me)
         waitForEnter();
         return;
     }
-    showResult(r, applyForExeat(r, me, &wanted, timeNow(), &id), "REQUEST SENT", r->noticeCount);
+    showResult(r, applyForExeat(r, me, &wanted, timeNow(), &id), "REQUEST SENT", before);
 }
 
 /* Shows the pass with its PIN and QR code, if the student has one. */
@@ -95,12 +96,18 @@ static void passScreen(const Records *r, const Student *me)
     printTitle("My pass");
     if (e == NULL || e->status == ST_PENDING)
     {
-        printf("You have no pass. It appears here when your request is approved.\n");
+        printf("You have no pass. It appears here when the hostel and Student Affairs have approved\n"
+               "your request.\n");
+        if (e != NULL)
+        {
+            printf("\n");
+            printExeat(r, e);
+        }
         waitForEnter();
         return;
     }
     printExeat(r, e);
-    printf("  PIN           ");
+    printf("  %-17s", "PIN");
     printColour(C_BOLD, e->pin);
     printf("\n\nShow this PIN or QR code at the gate, together with your ID card.\n\n");
     printQr(e->pin);

@@ -84,6 +84,18 @@ static void startAgain(void)
     r.noticeCount = 0;
 }
 
+/* The hostel approves a request of somebody from Hall 2, and then Student Affairs does. */
+static int bothApprove(int id, time_t now)
+{
+    return approveExeat(&r, id, WARDEN2, now) == ALLOWED && approveExeat(&r, id, AFFAIRS, now) == ALLOWED;
+}
+
+/* Returns 1 if the newest message to a guardian contains a text. */
+static int lastMessageSays(const char *text)
+{
+    return r.noticeCount > 0 && strstr(r.notices[r.noticeCount - 1].text, text) != NULL;
+}
+
 static void testDates(void)
 {
     struct tm parts;
@@ -208,25 +220,40 @@ static void testOneTrip(void)
     time_t now = at("04/01/2027 09:00");
     Exeat  e = wanted(HOME, "08/01/2027 14:00", "10/01/2027 18:00");
     Exeat *mine = &r.exeats[0];
+    Step   steps[PLACES];
     char   pin[7];
     int    id = 0;
 
     startAgain();
     check("the request is sent", applyForExeat(&r, AISHA, &e, now, &id) == ALLOWED && id == 1);
     check("it is pending", mine->status == ST_PENDING && mine->pin[0] == '\0');
-    check("only one open exeat", applyForExeat(&r, AISHA, &e, now, &id) == OPEN_EXEAT);
+    check("the guardian is told at once", r.noticeCount == 1 && lastMessageSays("Aisha Bello has asked for an exeat: Home, to Ibadan. Leaves 08/01/2027 14:00"));
+    check("only one open exeat", applyForExeat(&r, AISHA, &e, now, &id) == OPEN_EXEAT && r.noticeCount == 1);
 
-    check("a warden cannot approve a home exeat", approveExeat(&r, 1, WARDEN2, now) == NOT_YOURS);
+    check("the hostel is first", whoseTurn(&r, mine) == ROLE_WARDEN && countPending(&r, WARDEN2) == 1);
+    check("not the warden of another hall", approveExeat(&r, 1, WARDEN1, now) == NOT_YOURS && countPending(&r, WARDEN1) == 0);
+    check("not Student Affairs", approveExeat(&r, 1, AFFAIRS, now) == NOT_YOURS && refuseExeat(&r, 1, AFFAIRS, "No", now) == NOT_YOURS);
     check("security cannot approve", approveExeat(&r, 1, GATE, now) == NOT_YOURS);
-    check("it waits for Student Affairs", countPending(&r, AFFAIRS) == 1 && countPending(&r, WARDEN2) == 0);
     check("a pending request cannot leave", letOut(&r, 1, GATE, at("08/01/2027 14:00")) == NOT_USABLE);
-    check("a refusal needs a reason", refuseExeat(&r, 1, AFFAIRS, "") == WHY_MISSING);
-    check("an unknown request", approveExeat(&r, 99, AFFAIRS, now) == NOT_YOURS);
+    check("and the gate is told why", whyNoPass(&r, AISHA->matric) == NOT_APPROVED && whyNoPass(&r, TUNDE->matric) == NOT_USABLE);
+    check("the hostel approves", approveExeat(&r, 1, WARDEN2, now) == ALLOWED);
+    check("that is not a pass yet", mine->status == ST_PENDING && mine->pin[0] == '\0' && r.noticeCount == 1);
+    check("nor a way out", letOut(&r, 1, GATE, at("08/01/2027 14:00")) == NOT_USABLE && whyNoPass(&r, AISHA->matric) == NOT_APPROVED);
+    check("the hostel cannot approve twice", approveExeat(&r, 1, WARDEN2, now) == NOT_YOURS);
 
-    check("approval works", approveExeat(&r, 1, AFFAIRS, now) == ALLOWED);
+    check("Student Affairs is second", countPending(&r, AFFAIRS) == 1 && countPending(&r, WARDEN2) == 0);
+    readSteps(&r, mine, steps);
+    check("one step is done, one waits, one is later", steps[PL_HOSTEL].state == SP_DONE && steps[PL_AFFAIRS].state == SP_WAITS &&
+          steps[PL_GATE].state == SP_LATER);
+    check("it is known who and when", strcmp(steps[PL_HOSTEL].by, "W02") == 0 && steps[PL_HOSTEL].when == now);
+    check("a refusal needs a reason", refuseExeat(&r, 1, AFFAIRS, "", now) == WHY_MISSING);
+    check("an unknown request", approveExeat(&r, 99, AFFAIRS, now) == NOT_YOURS);
+    check("Student Affairs approves", approveExeat(&r, 1, AFFAIRS, now) == ALLOWED && mine->status == ST_APPROVED);
     check("approval cannot happen twice", approveExeat(&r, 1, AFFAIRS, now) == NOT_YOURS);
-    check("the guardian is told", r.noticeCount == 1 && strstr(r.notices[0].text, "back by 10/01/2027 18:00") != NULL);
-    check("the message has no PIN", strstr(r.notices[0].text, mine->pin) == NULL);
+    check("the guardian is told", r.noticeCount == 2 && lastMessageSays("Exeat approved") && lastMessageSays("back by 10/01/2027 18:00"));
+    check("the message has no PIN", strstr(r.notices[1].text, mine->pin) == NULL);
+    readSteps(&r, mine, steps);
+    check("the main gate is last", whoseTurn(&r, mine) == ROLE_SECURITY && steps[PL_GATE].state == SP_WAITS && canDecide(&r, mine, GATE) == 0);
     check("the PIN has 6 digits", strlen(mine->pin) == 6 && strspn(mine->pin, "0123456789") == 6);
     check("the PIN finds the pass", findByPin(&r, mine->pin) == 0);
     strcpy(pin, mine->pin);
@@ -236,6 +263,9 @@ static void testOneTrip(void)
     check("cannot leave a day late", letOut(&r, 1, GATE, at("09/01/2027 08:00")) == NOT_TODAY);
     check("can leave on the leaving date", letOut(&r, 1, GATE, at("08/01/2027 14:32")) == ALLOWED);
     check("the officer is recorded", strcmp(mine->letOutBy, "SEC01") == 0);
+    readSteps(&r, mine, steps);
+    check("all three have agreed", steps[PL_AFFAIRS].state == SP_DONE && strcmp(steps[PL_AFFAIRS].by, "SA01") == 0 &&
+          steps[PL_GATE].state == SP_DONE && steps[PL_GATE].when == at("08/01/2027 14:32") && whoseTurn(&r, mine) == ROLE_NONE);
     check("the PIN cannot let a second person out", letOut(&r, 1, GATE, at("08/01/2027 14:40")) == NOT_USABLE);
     check("one student is out", countOut(&r, "") == 1 && countOut(&r, "Hall 2") == 1 && countOut(&r, "Hall 1") == 0);
     check("a used pass cannot be cancelled", cancelExeat(&r, AISHA, 1, now) == NOTHING_TO_CANCEL);
@@ -251,7 +281,7 @@ static void testOneTrip(void)
     check("3.5 hours late", hoursLate(mine, at("20/01/2027 00:00")) == 3.5);
     check("the student goes on hold", AISHA->disciplinaryHold == 1);
     check("the PIN is dead after the return", findByPin(&r, pin) == -1);
-    check("four messages in all", r.noticeCount == 4);
+    check("five messages in all", r.noticeCount == 5);
 
     setHold(&r, AISHA->matric, 0, 0);
     e = wanted(HOME, "22/01/2027 14:00", "24/01/2027 18:00");
@@ -278,21 +308,38 @@ static void testDayExeat(void)
     check("the town gets its proper name", strcmp(r.exeats[0].town, "Osogbo") == 0);
     check("the warden of another hall cannot decide", canDecide(&r, &r.exeats[0], WARDEN1) == 0);
     check("the student's own warden can", canDecide(&r, &r.exeats[0], WARDEN2) == 1);
-    check("Student Affairs does not, while there is a warden", canDecide(&r, &r.exeats[0], AFFAIRS) == 0);
-    check("the warden is removed", removeStaff(&r, "W02") == ALLOWED);
-    check("without a warden, Student Affairs decides", canDecide(&r, &r.exeats[0], &r.staff[1]) == 1);
+    check("Student Affairs has to wait for the hostel", canDecide(&r, &r.exeats[0], AFFAIRS) == 0);
 
-    check("a refusal is saved", refuseExeat(&r, 1, &r.staff[1], "Hall inspection") == ALLOWED);
+    check("the hostel can refuse", refuseExeat(&r, 1, WARDEN2, "Hall inspection", now) == ALLOWED && r.exeats[0].status == ST_REFUSED);
     check("the reason is kept", strcmp(r.exeats[0].note, "Hall inspection") == 0);
+    check("then Student Affairs never gets it", countPending(&r, AFFAIRS) == 0);
+    check("the guardian is told who refused", lastMessageSays("The hostel did not approve it.") && !lastMessageSays("inspection"));
+
     check("a refused student can apply again", applyForExeat(&r, AISHA, &e, now, &id) == ALLOWED && id == 2);
-    check("another student cannot cancel it", cancelExeat(&r, TUNDE, 2, now) == NOTHING_TO_CANCEL);
-    check("the student can cancel it", cancelExeat(&r, AISHA, 2, now) == ALLOWED);
-    check("the guardian is not told about an unanswered request", r.noticeCount == 0);
+    approveExeat(&r, 2, WARDEN2, now);
+    check("Student Affairs can refuse after the hostel", refuseExeat(&r, 2, AFFAIRS, "No bus today", now) == ALLOWED);
+    check("the guardian is told that too", lastMessageSays("Student Affairs did not approve it."));
 
     applyForExeat(&r, AISHA, &e, now, &id);
-    approveExeat(&r, 3, &r.staff[1], now);
-    check("an approved pass can be cancelled", cancelExeat(&r, AISHA, 3, now) == ALLOWED);
-    check("now the guardian is told", r.noticeCount == 2 && strstr(r.notices[1].text, "cancelled") != NULL);
+    check("another student cannot cancel it", cancelExeat(&r, TUNDE, 3, now) == NOTHING_TO_CANCEL);
+    check("the student can cancel it", cancelExeat(&r, AISHA, 3, now) == ALLOWED);
+    check("the guardian is told", r.noticeCount == 6 && lastMessageSays("Aisha Bello has cancelled the exeat"));
+    applyForExeat(&r, AISHA, &e, now, &id);
+    approveExeat(&r, 4, WARDEN2, now);
+    check("also between the two approvals", cancelExeat(&r, AISHA, 4, now) == ALLOWED && countPending(&r, AFFAIRS) == 0);
+    applyForExeat(&r, AISHA, &e, now, &id);
+    check("an approved pass can be cancelled", bothApprove(5, now) && cancelExeat(&r, AISHA, 5, now) == ALLOWED);
+    while (applyForExeat(&r, AISHA, &e, now, &id) == ALLOWED)
+    {
+        cancelExeat(&r, AISHA, id, now);
+    }
+    check("nobody can flood a guardian with requests", id == ASK_PER_DAY && applyForExeat(&r, AISHA, &e, now, &id) == ASKED_TOO_OFTEN);
+    e = wanted(DAY, "05/01/2027 10:00", "05/01/2027 18:00");
+    check("the next day is a new day", applyForExeat(&r, AISHA, &e, at("05/01/2027 07:00"), &id) == ALLOWED);
+
+    check("the warden is removed", removeStaff(&r, "W02") == ALLOWED);
+    check("without a warden, Student Affairs decides alone", canDecide(&r, &r.exeats[r.exeatCount - 1], &r.staff[1]) == 1 &&
+          approveExeat(&r, id, &r.staff[1], now) == ALLOWED);
 }
 
 static void testMoreTime(void)
@@ -304,21 +351,21 @@ static void testMoreTime(void)
     startAgain();
     applyForExeat(&r, AISHA, &e, now, &id);
     check("no extra time before leaving", askForMoreTime(&r, AISHA, 1, at("04/01/2027 20:00"), "Traffic", now) == NOT_OUT);
-    approveExeat(&r, 1, WARDEN2, now);
+    bothApprove(1, now);
     letOut(&r, 1, GATE, at("04/01/2027 10:05"));
     check("an earlier time is refused", askForMoreTime(&r, AISHA, 1, at("04/01/2027 17:00"), "Traffic", now) == NOT_LATER);
     check("a reason is needed", askForMoreTime(&r, AISHA, 1, at("04/01/2027 20:00"), "", now) == MISSING);
     check("somebody else's trip", askForMoreTime(&r, TUNDE, 1, at("04/01/2027 20:00"), "Traffic", now) == NOT_OUT);
     check("a later time is sent", askForMoreTime(&r, AISHA, 1, at("04/01/2027 20:00"), "Traffic", now) == ALLOWED);
-    check("it waits for the warden", countPending(&r, WARDEN2) == 1 && countPending(&r, AFFAIRS) == 0);
+    check("it waits for Student Affairs", countPending(&r, AFFAIRS) == 1 && countPending(&r, WARDEN2) == 0);
     updateStatuses(&r, at("04/01/2027 18:01"));
     check("asking does not stop the clock", r.exeats[0].status == ST_OVERDUE);
-    check("another warden cannot agree", decideMoreTime(&r, 1, WARDEN1, 1, now) == NOT_YOURS);
-    check("the warden agrees", decideMoreTime(&r, 1, WARDEN2, 1, at("04/01/2027 18:10")) == ALLOWED);
+    check("the hostel cannot agree", decideMoreTime(&r, 1, WARDEN2, 1, now) == NOT_YOURS);
+    check("Student Affairs agrees", decideMoreTime(&r, 1, AFFAIRS, 1, at("04/01/2027 18:10")) == ALLOWED);
     check("the student is no longer overdue", r.exeats[0].status == ST_OUT && r.exeats[0].returnBy == at("04/01/2027 20:00"));
-    check("the guardian is told the new time", strstr(r.notices[r.noticeCount - 1].text, "20:00") != NULL);
+    check("the guardian is told the new time", lastMessageSays("20:00"));
     askForMoreTime(&r, AISHA, 1, at("04/01/2027 23:00"), "More traffic", at("04/01/2027 19:00"));
-    check("the warden can refuse", decideMoreTime(&r, 1, WARDEN2, 0, at("04/01/2027 19:05")) == ALLOWED);
+    check("Student Affairs can refuse", decideMoreTime(&r, 1, AFFAIRS, 0, at("04/01/2027 19:05")) == ALLOWED);
     check("the time stays the same", r.exeats[0].returnBy == at("04/01/2027 20:00") && r.exeats[0].moreTime == 0);
     letIn(&r, 1, GATE, at("04/01/2027 19:55"));
     check("back before the new time is on time", r.exeats[0].status == ST_RETURNED && AISHA->disciplinaryHold == 0);
@@ -333,17 +380,19 @@ static void testExpiry(void)
 
     startAgain();
     applyForExeat(&r, AISHA, &day, now, &id);
-    approveExeat(&r, 1, WARDEN2, now);
+    bothApprove(1, now);
     applyForExeat(&r, TUNDE, &trip, now, &id);
+    approveExeat(&r, 2, WARDEN1, now);
     updateStatuses(&r, at("15/01/2027 18:00"));
     check("a day pass works until its return time", r.exeats[0].status == ST_APPROVED);
     updateStatuses(&r, at("15/01/2027 18:01"));
     check("then it expires", r.exeats[0].status == ST_EXPIRED);
-    check("the guardian is told", strstr(r.notices[r.noticeCount - 1].text, "expired") != NULL);
+    check("the guardian is told", lastMessageSays("expired"));
     check("the other request is still open", r.exeats[1].status == ST_PENDING);
     check("it closes at midnight", nextChange(&r) == at("16/01/2027 00:00"));
     updateStatuses(&r, at("16/01/2027 00:00"));
-    check("an unanswered request expires", r.exeats[1].status == ST_EXPIRED);
+    check("a request that only the hostel approved expires", r.exeats[1].status == ST_EXPIRED);
+    check("that guardian is told as well", lastMessageSays("Tunde Ojo asked for an exeat to Ibadan. It was not approved in time."));
     check("nothing is left to change", nextChange(&r) == 0);
     check("a used PIN is refused", findByPin(&r, r.exeats[0].pin) == -1);
 }
@@ -474,6 +523,9 @@ static void testSaving(void)
     updateStatuses(&r, now);
     check("the sample has one overdue student", countStatus(&r, ST_OVERDUE) == 1);
     check("the sample has five students out", countOut(&r, "") == 5);
+    check("the hostel and Student Affairs both have a request", countPending(&r, WARDEN1) == 1 && countPending(&r, AFFAIRS) == 2);
+    check("both guardians know about it", r.noticeCount == 3 && strstr(r.notices[0].text, "Zainab Yusuf has asked") != NULL &&
+          strstr(r.notices[1].text, "Daniel Okafor has asked") != NULL && r.notices[1].when == now - 3600);
     strcpy(r.students[0].name, "Ol\xC3\xA1y\xE1\xBB\x8D Bello");
 
     check("everything is saved", saveAll(&r) == 1);
@@ -497,6 +549,9 @@ static void testSaving(void)
     writeFile("exeats.txt", "1|CSC/24/0101|Day|Ede|Market|01/01/2027 09:00|02/01/2027 10:00|02/01/2027 17:00|"
                             "Approved|123456|W02||-|-|||-|\n");
     check("a file from before the map is read", loadAll(&copy) == 1 && copy.exeatCount == 1 && copy.exeats[0].town[0] == '\0');
+    writeFile("exeats.txt", "1|CSC/24/0101|Day|Ede|Market|01/01/2027 09:00|02/01/2027 10:00|02/01/2027 17:00|"
+                            "Pending||||-|-|||-||Ede|0|-|\n");
+    check("a file from before the hostel approved is read", loadAll(&copy) == 1 && whoseTurn(&copy, &copy.exeats[0]) == ROLE_WARDEN);
     writeFile("exeats.txt", "");
     check("an empty list is fine", loadAll(&copy) == 1 && copy.exeatCount == 0);
     writeFile("staff.txt", "SA01|Mrs Kemi Adebayo|x|Student Affairs|\r\nW01|Mr Hassan|x|Warden|Hall 1\r\n");
@@ -616,7 +671,7 @@ static Exeat *leaveForIlorin(void)
     startAgain();
     strcpy(e.town, "Ilorin");
     applyForExeat(&r, AISHA, &e, at("04/01/2027 09:00"), &id);
-    approveExeat(&r, 1, WARDEN2, at("04/01/2027 09:05"));
+    bothApprove(1, at("04/01/2027 09:05"));
     letOut(&r, 1, GATE, at("04/01/2027 10:00"));
     return &r.exeats[0];
 }
@@ -650,13 +705,13 @@ static void testJourney(void)
     check("the time in Okuku is known", times.there == at("04/01/2027 11:10") && times.backKnown == KN_LATEST);
     readStopTimes(e, &t, &j, 4, &times);
     check("the time in Offa is expected", times.there > at("04/01/2027 11:15") && times.thereKnown == KN_EXPECTED);
-    check("the guardian has only the old messages", r.noticeCount == 2);
+    check("the guardian has only the old messages", r.noticeCount == 3);
 
     notePlace(&r, e, &t, at("04/01/2027 12:30"), 8.4965, 4.5420, FROM_PHONE);
     readJourney(e, &t, at("04/01/2027 12:30"), &j);
     describePlace(e, &t, &j, text, sizeof text);
     check("arrived", j.stage == JN_THERE && e->arrivedAt == at("04/01/2027 12:30") && strcmp(text, "in Ilorin") == 0);
-    check("the guardian is told", r.noticeCount == 3 && strstr(r.notices[2].text, "Aisha Bello arrived in Ilorin at 04/01/2027 12:30.") != NULL);
+    check("the guardian is told", r.noticeCount == 4 && lastMessageSays("Aisha Bello arrived in Ilorin at 04/01/2027 12:30."));
     check("there is time", j.tooLate == 0);
     readJourney(e, &t, at("04/01/2027 15:41"), &j);
     check("but not for ever", j.tooLate == 1);
@@ -668,7 +723,7 @@ static void testJourney(void)
     check("when Ilorin was left", times.back > at("04/01/2027 12:30") && times.back < at("04/01/2027 16:30"));
     readStopTimes(e, &t, &j, 0, &times);
     check("when the school is reached", times.back == j.arrives && times.backKnown == KN_EXPECTED);
-    check("told only once", r.noticeCount == 3);
+    check("told only once", r.noticeCount == 4);
     notePlace(&r, e, &t, at("04/01/2027 16:50"), 8.1330, 4.2500, FROM_PHONE);
     readJourney(e, &t, at("04/01/2027 16:50"), &j);
     describePlace(e, &t, &j, text, sizeof text);
@@ -703,7 +758,7 @@ static void testTracking(void)
     strcpy(request.town, "Ilesa");
     applyForExeat(&r, AISHA, &request, at("04/01/2027 09:00"), &id);
     check("a request cannot be shared", shareLocation(&r, AISHA, 1, SH_PHONE) == NOT_TRAVELLING);
-    approveExeat(&r, 1, WARDEN2, at("04/01/2027 09:05"));
+    bothApprove(1, at("04/01/2027 09:05"));
     check("a pass can", shareLocation(&r, AISHA, 1, SH_PHONE) == ALLOWED && e->sharing == SH_PHONE);
     check("but only your own", shareLocation(&r, TUNDE, 1, SH_OFF) == NOT_TRAVELLING);
 
@@ -719,8 +774,7 @@ static void testTracking(void)
     setFollowPage("");
     strcpy(key, e->key);
     check("the trip gets a key", strlen(key) == 22 && findByKey(&r, key, at("04/01/2027 10:00")) == 0);
-    check("the guardian gets the address", strstr(r.notices[r.noticeCount - 1].text, "Follow the trip: https://example.com/track#") != NULL &&
-          strstr(r.notices[r.noticeCount - 1].text, key) != NULL);
+    check("the guardian gets the address", lastMessageSays("Follow the trip: https://example.com/track#") && lastMessageSays(key));
     check("a wrong key opens nothing", findByKey(&r, "", at("04/01/2027 10:00")) == -1 &&
           findByKey(&r, "AAAAAAAAAAAAAAAAAAAAAA", at("04/01/2027 10:00")) == -1);
 

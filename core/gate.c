@@ -1,7 +1,8 @@
 /*
  * gate.c
  * The main gate: makes the PIN, checks passes, and records every exit and return.
- * One PIN covers one trip: out once, back once.
+ * The gate agrees last, after the hostel and Student Affairs. One PIN covers one
+ * trip: out once, back once.
  */
 #include <stdio.h>
 #include <string.h>
@@ -67,6 +68,21 @@ int findByMatric(const Records *r, const char *matric)
     return -1;
 }
 
+/* Tells security why a student has no pass: it is not approved yet, or there is none. */
+int whyNoPass(const Records *r, const char *matric)
+{
+    int i;
+
+    for (i = 0; i < r->exeatCount; i++)
+    {
+        if (r->exeats[i].status == ST_PENDING && strcmp(r->exeats[i].matric, matric) == 0)
+        {
+            return NOT_APPROVED;
+        }
+    }
+    return NOT_USABLE;
+}
+
 /* Checks if a pass can be used at the gate now. Returns ALLOWED, or the reason why not. */
 int checkPass(const Exeat *e, time_t now)
 {
@@ -82,7 +98,7 @@ int checkPass(const Exeat *e, time_t now)
 }
 
 /*
- * Lets a student out: records the time, begins the trail and tells the guardian.
+ * The last approval: lets a student out, begins the trail and tells the guardian.
  * Returns ALLOWED, or the reason why the student may not leave.
  */
 int letOut(Records *r, int id, const Staff *who, time_t now)

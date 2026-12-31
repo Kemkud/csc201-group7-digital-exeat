@@ -31,6 +31,7 @@ const char *answerText(int answer)
         case NOT_LATER:         return "The new return time must be later than the old one.";
         case WHY_MISSING:       return "Give a reason, so the student knows why.";
         case NOT_USABLE:        return "No usable pass was found. It may be wrong, already used, cancelled or expired.";
+        case NOT_APPROVED:      return "This exeat is not approved yet. The hostel and Student Affairs must both approve it first.";
         case NOT_TODAY:         return "This pass can only be used to leave on its leaving date.";
         case NOT_FOUND:         return "Nobody has that number.";
         case MISSING:           return "Fill in every field.";
@@ -56,6 +57,9 @@ const char *answerText(int answer)
             return text;
         case HOME_LIMIT:
             sprintf(text, "You have reached the limit of home exeats in that month (%d).", HOME_PER_MONTH);
+            return text;
+        case ASKED_TOO_OFTEN:
+            sprintf(text, "You have sent %d requests today. See Student Affairs.", ASK_PER_DAY);
             return text;
         default:                return "That is not allowed.";
     }

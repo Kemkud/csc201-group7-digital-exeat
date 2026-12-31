@@ -1,13 +1,14 @@
 /*
  * practice.js
- * The practice stage: the student, the warden, the gate, Student Affairs and the guardian
- * next to each other, all working on the same private set of made-up people.
+ * The practice stage: the student, the hostel, Student Affairs, the main gate and the
+ * guardian next to each other, in the order of the approvals. All of them work on the
+ * same private set of made-up people.
  */
 import { clockTime, h, lock, qrCode, say, sure } from './ui.js';
 
-const PLAYERS = [['Student', 'CSC/24/0101'], ['Hall warden', 'W02'], ['Main gate', 'SEC01'], ['Student Affairs', 'SA01'], ['Guardian', '']];
+const PLAYERS = [['Student', 'CSC/24/0101'], ['Hostel', 'W02'], ['Student Affairs', 'SA01'], ['Main gate', 'SEC01'], ['Guardian', '']];
 const TRAVELLER = PLAYERS[0][1];
-const AFFAIRS = 3;                                  // the place of the page with the map
+const AFFAIRS = 2;                                  // the place of the page with the map
 const KEY = 'exeat-practice';
 
 const stage = document.querySelector('.stage');

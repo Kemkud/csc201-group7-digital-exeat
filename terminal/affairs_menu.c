@@ -143,7 +143,7 @@ static void addStaffScreen(Records *r)
     memset(&who, 0, sizeof who);
     readId("Staff ID:  ", who.id, sizeof who.id);
     readRequired("Full name: ", who.name, sizeof who.name);
-    printf("\n   1. Hall warden\n   2. Student Affairs\n   3. Security\n\n");
+    printf("\n   1. Hostel management (hall warden)\n   2. Student Affairs\n   3. Security\n\n");
     who.role = roles[readInt("Choose a job: ", 1, 3) - 1];
     if (who.role == ROLE_WARDEN)
     {

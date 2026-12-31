@@ -8,6 +8,7 @@
 #include "models.h"
 
 int applyForExeat(Records *r, const Student *s, const Exeat *wanted, time_t now, int *id);
+void tellAboutRequest(Records *r, const Student *s, const Exeat *e);
 int cancelExeat(Records *r, const Student *s, int id, time_t now);
 int askForMoreTime(Records *r, const Student *s, int id, time_t until, const char *why, time_t now);
 

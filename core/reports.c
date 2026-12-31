@@ -95,16 +95,16 @@ static int addCell(char *out, int used, int size, const char *text, int last)
 int writeCsv(const Records *r, char *out, int size)
 {
     const char *titles[] = { "No.", "Matric no.", "Student", "Hall", "Type", "Destination", "Reason",
-                             "Leaves", "Back by", "Status", "Decided by", "Time out", "Time in", "Note" };
+                             "Leaves", "Back by", "Status", "Hostel approval", "Last answer", "Time out", "Time in", "Note" };
     const Student *s;
     const Exeat   *e;
     char number[16], times[4][20];
     int  used = 0;
     int  i;
 
-    for (i = 0; i < 14; i++)
+    for (i = 0; i < 15; i++)
     {
-        used = addCell(out, used, size, titles[i], i == 13);
+        used = addCell(out, used, size, titles[i], i == 14);
     }
     for (i = 0; i < r->exeatCount && used < size; i++)
     {
@@ -126,6 +126,7 @@ int writeCsv(const Records *r, char *out, int size)
         used = addCell(out, used, size, times[0], 0);
         used = addCell(out, used, size, times[1], 0);
         used = addCell(out, used, size, statusName(e->status), 0);
+        used = addCell(out, used, size, e->hostelBy, 0);
         used = addCell(out, used, size, e->decidedBy, 0);
         used = addCell(out, used, size, times[2], 0);
         used = addCell(out, used, size, times[3], 0);

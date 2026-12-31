@@ -7,6 +7,7 @@
 #include <string.h>
 #include "requests.h"
 #include "answers.h"
+#include "dates.h"
 #include "notify.h"
 #include "records.h"
 #include "rules.h"
@@ -30,9 +31,35 @@ static int nextId(const Records *r)
     return highest + 1;
 }
 
+/* Counts the requests that a student has sent today. */
+static int askedToday(const Records *r, const char *matric, time_t now)
+{
+    int total = 0;
+    int i;
+
+    for (i = 0; i < r->exeatCount; i++)
+    {
+        total += strcmp(r->exeats[i].matric, matric) == 0 && sameDay(r->exeats[i].sentAt, now);
+    }
+    return total;
+}
+
+/* Tells the guardian that the student has asked for an exeat. */
+void tellAboutRequest(Records *r, const Student *s, const Exeat *e)
+{
+    char message[MESSAGE_SIZE];
+    char leave[20], back[20];
+
+    formatDateTime(e->leaveAt, leave, sizeof leave);
+    formatDateTime(e->returnBy, back, sizeof back);
+    sprintf(message, "%s has asked for an exeat: %s, to %s. Leaves %s, back by %s. It is not approved yet.",
+            s->name, typeName(e->type), e->destination, leave, back);
+    sendNotice(r, s, message, e->sentAt);
+}
+
 /*
- * Sends a request. Nothing is saved unless every rule is met.
- * It puts the number of the new request in *id.
+ * Sends a request to the hostel, and tells the guardian about it at once.
+ * Nothing is saved unless every rule is met. It puts the number of the new request in *id.
  */
 int applyForExeat(Records *r, const Student *s, const Exeat *wanted, time_t now, int *id)
 {
@@ -53,6 +80,10 @@ int applyForExeat(Records *r, const Student *s, const Exeat *wanted, time_t now,
     {
         return answer;
     }
+    if (askedToday(r, s->matric, now) >= ASK_PER_DAY)
+    {
+        return ASKED_TOO_OFTEN;             /* nobody should flood a guardian with messages */
+    }
     if (r->exeatCount == MAX_EXEATS)
     {
         return LIST_FULL;
@@ -72,37 +103,36 @@ int applyForExeat(Records *r, const Student *s, const Exeat *wanted, time_t now,
     strcpy(e->reason, wanted->reason);
     strcpy(e->town, findTown(wanted->town)->name);
     r->exeatCount++;
-    return saveExeats(r) ? ALLOWED : NOT_SAVED;
+    if (!saveExeats(r))
+    {
+        return NOT_SAVED;
+    }
+    tellAboutRequest(r, s, e);
+    return ALLOWED;
 }
 
-/* Cancels a request, or a pass that has not been used. */
+/* Cancels a request, or a pass that has not been used. The guardian knows about it, so tell them. */
 int cancelExeat(Records *r, const Student *s, int id, time_t now)
 {
     Exeat *e = findOwnExeat(r, s, id);
     char   message[MESSAGE_SIZE];
-    int    wasApproved;
 
     if (e == NULL || (e->status != ST_PENDING && e->status != ST_APPROVED))
     {
         return NOTHING_TO_CANCEL;
     }
 
-    wasApproved = e->status == ST_APPROVED;
     e->status = ST_CANCELLED;
     if (!saveExeats(r))
     {
         return NOT_SAVED;
     }
-    if (wasApproved)
-    {
-        /* The guardian was told about this trip, so tell them it is off. */
-        sprintf(message, "%s has cancelled the exeat to %s.", s->name, e->destination);
-        sendNotice(r, s, message, now);
-    }
+    sprintf(message, "%s has cancelled the exeat to %s.", s->name, e->destination);
+    sendNotice(r, s, message, now);
     return ALLOWED;
 }
 
-/* Asks for a later return time while the student is out. Staff decide on it. */
+/* Asks for a later return time while the student is out. Student Affairs answers. */
 int askForMoreTime(Records *r, const Student *s, int id, time_t until, const char *why, time_t now)
 {
     Exeat *e = findOwnExeat(r, s, id);

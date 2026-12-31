@@ -189,11 +189,12 @@ static int doMore(Request *q)
                  "Request for more time sent.");
 }
 
-/* ---- Wardens and Student Affairs ---- */
+/* ---- The hostel and Student Affairs ---- */
 
 static int doApprove(Request *q)
 {
-    return reply(approveExeat(q->r, getNumber("id"), q->staff, q->now), "Exeat approved.");
+    return reply(approveExeat(q->r, getNumber("id"), q->staff, q->now),
+                 q->role == ROLE_WARDEN ? "Approved. Student Affairs is next." : "Exeat approved.");
 }
 
 static int doRefuse(Request *q)
@@ -201,7 +202,7 @@ static int doRefuse(Request *q)
     char why[120];
 
     getField("why", why, sizeof why);
-    return reply(refuseExeat(q->r, getNumber("id"), q->staff, why), "Exeat refused.");
+    return reply(refuseExeat(q->r, getNumber("id"), q->staff, why, q->now), "Exeat refused.");
 }
 
 static int doDecideMore(Request *q)
@@ -241,7 +242,7 @@ static int doLook(Request *q)
     i = matric[0] != '\0' ? findByMatric(q->r, matric) : findByPin(q->r, pin);
     if (i == -1)
     {
-        return reply(NOT_USABLE, "");
+        return reply(matric[0] != '\0' ? whyNoPass(q->r, matric) : NOT_USABLE, "");
     }
     if (checkPass(&q->r->exeats[i], q->now) != ALLOWED)
     {
@@ -253,7 +254,7 @@ static int doLook(Request *q)
 static int doOut(Request *q)
 {
     return replyWithTime(letOut(q->r, getNumber("id"), q->staff, q->now),
-                         "Exit recorded.", q->now);
+                         "Exit approved.", q->now);
 }
 
 static int doIn(Request *q)
@@ -440,7 +441,7 @@ static const Action actions[] = {
 
     { "approve",       "WA",   doApprove },
     { "refuse",        "WA",   doRefuse },
-    { "decidemore",    "WA",   doDecideMore },
+    { "decidemore",    "A",    doDecideMore },
 
     { "look",          "G",    doLook },
     { "out",           "G",    doOut },

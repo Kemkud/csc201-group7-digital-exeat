@@ -7,7 +7,7 @@ import { ask, clockTime, copy, field, forC, fromTo, goingTo, h, keep, lock, phon
 import { calmly } from './live.js';
 import { makeMap } from './map.js';
 import { facts, googleLink, isLive, isQuiet, roadMap, warningNotes, whereabouts } from './roadmap.js';
-import { byReturn, group, moreTimeSlip, outRow, requestSlip } from './staff.js';
+import { byLeaving, byReturn, group, moreTimeSlip, outRow, progress, requestSlip } from './staff.js';
 
 const TABS = [['now', 'Now'], ['map', 'Map'], ['out', 'Out'], ['students', 'Students'], ['staff', 'Staff'], ['dates', 'Closed dates'], ['messages', 'Messages'], ['records', 'Records']];
 
@@ -60,11 +60,12 @@ export function affairsPage(place, refresh, hold) {
     overdue.element.classList.add('overduepart');
     risk.element.classList.add('riskpart');
     waiting.element.classList.add('waitingpart');
-    body.append(h('div', { class: 'now' }, summary, h('div', { class: 'worries' }, overdue.element, risk.element, more.element), waiting.element));
+    more.element.classList.add('morepart');
+    body.append(h('div', { class: 'now' }, summary, waiting.element, h('div', { class: 'worries' }, overdue.element, risk.element), more.element));
     return (data) => {
       const late = data.out.filter((e) => e.status === 'Overdue').sort(byReturn);
-      summary.textContent = data.out.length === 0 ? 'Every student is on campus.'
-        : `${data.out.length} ${data.out.length === 1 ? 'student is' : 'students are'} out${late.length ? `, ${late.length} overdue` : ''}.`;
+      summary.replaceChildren(...(data.out.length === 0 ? ['Every student is on campus.']
+        : [`${data.out.length} ${data.out.length === 1 ? 'student is' : 'students are'} out`, late.length ? ', ' : '', late.length ? h('b', { class: 'badline' }, `${late.length} overdue`) : '', '.']));
       overdue.show(late, (e) => h('article', { class: 'notice bad' },
         h('b', {}, `${e.name} is ${e.late} late`),
         h('p', {}, `${e.matric}, ${e.hall}. Went to ${goingTo(e)}, was due back ${whenIn(e.returnBy)}.`),
@@ -78,7 +79,7 @@ export function affairsPage(place, refresh, hold) {
         lastPlace(e),
         h('p', {}, 'Call the guardian: ', `${e.guardian}, `, phoneLink(e.phone))));
       risk.element.hidden = risky.length === 0;
-      waiting.show([...data.waiting].reverse(), (e) => requestSlip(e, tools));
+      waiting.show([...data.waiting].sort(byLeaving), (e) => requestSlip(e, tools));
       more.show(data.more, (e) => moreTimeSlip(e, tools));
       more.element.hidden = data.more.length === 0;
     };
@@ -298,7 +299,7 @@ export function affairsPage(place, refresh, hold) {
           hall.hidden = role.value !== 'Warden';
           hall.querySelector('input').required = role.value === 'Warden';
         },
-      }, h('option', { value: 'Warden' }, 'Hall warden'), h('option', { value: 'Student Affairs' }, 'Student Affairs'), h('option', { value: 'Security' }, 'Security at the gate'));
+      }, h('option', { value: 'Warden' }, 'Hostel management (hall warden)'), h('option', { value: 'Student Affairs' }, 'Student Affairs'), h('option', { value: 'Security' }, 'Security at the gate'));
       openBox('Add staff member', (values) => send('addstaff', values), 'Add staff member',
         field('Staff ID', h('input', { name: 'id', type: 'text', required: true, maxlength: 15, autocomplete: 'off' })),
         field('Full name', h('input', { name: 'name', type: 'text', required: true, maxlength: 45, autocomplete: 'off' })),
@@ -312,7 +313,7 @@ export function affairsPage(place, refresh, hold) {
       if (!answer.ok) return;
       list.show(answer.staff, (who) => h('article', { class: 'row' },
         h('div', {}, h('b', {}, who.name), h('p', {}, who.id)),
-        h('div', {}, h('p', {}, who.role === 'Warden' ? `Warden of ${who.hall}` : who.role)),
+        h('div', {}, h('p', {}, who.role === 'Warden' ? `Hostel management, ${who.hall}` : who.role)),
         h('div', { class: 'right' },
           h('button', { class: 'link', onclick: () => passwordBox(who.id, who.name) }, 'New password'),
           h('button', {
@@ -399,7 +400,7 @@ export function affairsPage(place, refresh, hold) {
       list.show(answer.exeats, (e) => h('article', { class: 'row' },
         h('div', {}, h('b', {}, e.name), h('p', {}, `${e.matric}, ${e.hall}`)),
         h('div', {}, h('p', {}, `${e.type}, ${goingTo(e)}`), h('p', {}, fromTo(e.leaveAt, e.returnBy)), e.note ? h('p', {}, e.note) : null),
-        h('div', { class: 'right' }, h('p', { class: ['Overdue', 'Returned late', 'Refused'].includes(e.status) ? 'badline' : '' }, e.status), serial(e.id))));
+        h('div', { class: 'right' }, h('p', { class: ['Overdue', 'Returned late', 'Refused'].includes(e.status) ? 'badline' : '' }, progress(e)), serial(e.id))));
     }
 
     return (data) => {
@@ -410,7 +411,7 @@ export function affairsPage(place, refresh, hold) {
         ['Back on time', finished ? `${Math.round(data.onTime)}%` : 'None yet'],
         ['Refused', data.counts.Refused],
       ].map(([title, value]) => h('div', {}, h('dt', {}, title), h('dd', {}, String(value)))));
-      keep(halls, [...data.halls].sort((a, b) => a.name.localeCompare(b.name)), (hall) => h('tr', {}, h('td', {}, hall.name), h('td', {}, hall.warden || 'No warden: you decide'), h('td', {}, String(hall.students)), h('td', {}, String(hall.out))), (hall) => hall.name);
+      keep(halls, [...data.halls].sort((a, b) => a.name.localeCompare(b.name)), (hall) => h('tr', {}, h('td', {}, hall.name), h('td', {}, hall.warden || 'No warden: you decide alone'), h('td', {}, String(hall.students)), h('td', {}, String(hall.out))), (hall) => hall.name);
       load();
     };
   }

@@ -1,6 +1,7 @@
 /*
  * staff_menu.c
- * The screens where staff decide on requests, and the hall warden's menu.
+ * The screens where the hostel and Student Affairs decide on requests, and the menu of
+ * the hall warden, who is the hostel management.
  */
 #include <stdio.h>
 #include <string.h>
@@ -17,8 +18,11 @@
 /* Prints what staff need to know about the student before they decide. */
 static void printStudent(const Student *s)
 {
-    printf("  Guardian      %s, %s\n", s->guardianName, s->guardianPhone);
-    printf("  Standing      ");
+    char guardian[80];
+
+    snprintf(guardian, sizeof guardian, "%s, %s", s->guardianName, s->guardianPhone);
+    printLine("Guardian", guardian);
+    printf("  %-17s", "Standing");
     if (!s->academicHold && !s->disciplinaryHold)
     {
         printColour(C_GREEN, "Clear");
@@ -46,15 +50,15 @@ static void reviewMoreTime(Records *r, const Staff *who)
     for (i = 0; i < r->exeatCount; i++)
     {
         e = &r->exeats[i];
-        if (e->moreTime == 0 || !decidesFor(r, e, who))
+        if (!canGiveTime(e, who))
         {
             continue;
         }
         printTitle("A student asks for more time");
         printExeat(r, e);
         formatDateTime(e->moreTime, until, sizeof until);
-        printf("  Asks for      %s\n", until);
-        printf("  Because       %s\n", e->moreWhy);
+        printLine("Asks for", until);
+        printLine("Because", e->moreWhy);
         printf("\n   1. Approve\n   2. Refuse\n   0. Decide later\n\n");
         choice = readInt("Choose a number: ", 0, 2);
         if (choice != 0)
@@ -75,19 +79,20 @@ static void decideOne(Records *r, const Staff *who, const Exeat *e)
 
     printTitle("Decide on a request");
     printExeat(r, e);
-    printf("  Reason        %s\n", e->reason);
+    printLine("Reason", e->reason);
     printStudent(&r->students[findStudent(r, e->matric)]);
     printf("\n   1. Approve\n   2. Refuse\n   0. Go back\n\n");
     choice = readInt("Choose a number: ", 0, 2);
 
     if (choice == 1)
     {
-        showResult(r, approveExeat(r, e->id, who, timeNow()), "APPROVED", before);
+        showResult(r, approveExeat(r, e->id, who, timeNow()),
+                   who->role == ROLE_WARDEN ? "APPROVED. STUDENT AFFAIRS IS NEXT." : "APPROVED", before);
     }
     else if (choice == 2)
     {
         readRequired("Reason for refusing: ", why, sizeof why);
-        showResult(r, refuseExeat(r, e->id, who, why), "REFUSED", before);
+        showResult(r, refuseExeat(r, e->id, who, why, timeNow()), "REFUSED", before);
     }
 }
 
@@ -133,7 +138,7 @@ void reviewRequests(Records *r, const Staff *who)
     }
 }
 
-/* The menu for a hall warden. */
+/* The menu for a hall warden, who is the hostel management. */
 void wardenMenu(Records *r, int position)
 {
     const Staff *me = &r->staff[position];
@@ -142,7 +147,7 @@ void wardenMenu(Records *r, int position)
     char         title[120];
     int          choice;
 
-    sprintf(title, "Hall warden: %s, %s", me->name, me->hall);
+    sprintf(title, "Hostel management: %s, %s", me->name, me->hall);
     do
     {
         updateStatuses(r, timeNow());

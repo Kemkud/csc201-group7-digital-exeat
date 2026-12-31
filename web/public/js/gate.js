@@ -1,9 +1,9 @@
 /*
  * gate.js
- * The page for security at the main gate: scan the QR code or type the PIN, check the
- * ID card, then let the student out or in. This is the yellow copy.
+ * The page for security at the main gate, which agrees last: scan the QR code or type the
+ * PIN, check the ID card, then approve the exit or let the student in. This is the yellow copy.
  */
-import { ask, clockTime, dayName, field, goingTo, h, keep, lines, lock, say, serial, stamp, when } from './ui.js';
+import { ask, clockTime, dayName, field, goingTo, h, keep, lines, lock, say, serial, signatures, stamp, when } from './ui.js';
 
 export function gatePage(place, refresh, hold) {
   const desk = h('div', { class: 'column' });
@@ -14,6 +14,7 @@ export function gatePage(place, refresh, hold) {
   let pin = '';
   let camera = null;                                // the open camera, if there is one
   let digits = null;                                // where the typed PIN is shown
+  let officer = '';                                 // the name of whoever is at the gate
 
   /* ---- The start: scan, type, or search ---- */
 
@@ -152,10 +153,11 @@ export function gatePage(place, refresh, hold) {
   }
 
   function showPass({ pass: e, can, message }) {
-    const title = { out: 'Let out?', in: 'Let in?', '': 'Do not let out' }[can];
+    const title = { out: 'Final approval', in: 'Let in?', '': 'Do not let out' }[can];
+    const boxes = can === 'out' ? signatures(e.steps, 'You decide now') : null;
     const advice = can ? h('p', { class: 'note' }, 'Check the ID card. The name and the face must match.') : null;
     const buttons = h('div', { class: 'buttons' },
-      can ? h('button', { class: 'button big', onclick: (event) => record(event.currentTarget) }, can === 'out' ? 'Let out' : 'Let in') : null,
+      can ? h('button', { class: 'button big', onclick: (event) => record(event.currentTarget) }, can === 'out' ? 'Approve exit' : 'Let in') : null,
       h('button', {
         class: can ? 'button plain' : 'button',
         onclick: () => {
@@ -174,6 +176,7 @@ export function gatePage(place, refresh, hold) {
         ['Back by', when(e.returnBy), e.late ? 'late' : ''],
         e.late ? ['Late by', e.late, 'late'] : null,
         can === 'out' ? ['Location', e.sharing ? 'Shared on this trip' : 'Not shared. Ask the student to press “Share my location”.'] : null),
+      boxes,
       message ? h('p', { class: 'big' }, message) : null,
       advice,
       buttons));
@@ -185,6 +188,7 @@ export function gatePage(place, refresh, hold) {
         const answer = await ask(can, { id: e.id });
         if (answer.ok) {
           const word = can === 'out' ? 'Out' : e.late ? 'Returned late' : 'Returned';
+          boxes?.replaceWith(signatures([...e.steps.slice(0, 2), { place: 'Main gate', state: 'done', by: officer, when: answer.when }]));
           advice.replaceWith(h('div', { class: 'signed', role: 'status' }, h('p', { class: 'big' }, answer.message), stamp(word, clockTime(answer.when), true)));
           buttons.replaceChildren(h('button', { class: 'button big', onclick: start }, 'Next student'));
           focusFirst();
@@ -204,6 +208,7 @@ export function gatePage(place, refresh, hold) {
   start();
   return {
     update(data) {
+      officer = data.me.name;
       count.textContent = `${data.outNow} ${data.outNow === 1 ? 'student is' : 'students are'} out${data.overdue ? `, ${data.overdue} overdue` : ''}.`;
       keep(moves, data.moves, (move) => h('article', { class: 'row' },
         h('div', {}, h('b', {}, move.name), h('p', {}, move.matric)),

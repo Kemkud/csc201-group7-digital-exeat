@@ -97,6 +97,7 @@ main > * { max-width: 68rem; margin-inline: auto; }
 
 .who-am-i { display: flex; align-items: center; gap: .5rem; min-width: 0; }
 .who-am-i span { font-size: .8125rem; font-stretch: 85%; }
+@media (max-width: 30rem) { [data-paper='pink'] .who-am-i span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 .who-am-i select { min-width: 0; width: 100%; max-width: 13rem; padding: .375rem .25rem; background: transparent; border: 0; border-bottom: 1.5px solid var(--ink); border-radius: 0; font-weight: 600; text-overflow: ellipsis; }
 
 /* ---- A slip of paper ---- */
@@ -119,6 +120,9 @@ main > * { max-width: 68rem; margin-inline: auto; }
 .original .who { color: var(--ink); }
 .slip > .id { margin-top: .125rem; }
 .id { color: var(--soft); }
+.owner { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; align-items: center; }
+.owner:has(.stamp) { grid-template-columns: minmax(0, 1fr) minmax(7.25rem, 46%); }
+.owner .stamp { width: 100%; max-width: 11rem; justify-self: end; }
 
 .lines div { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); align-items: baseline; padding: .4375rem 0 .25rem; border-bottom: 1.5px dotted var(--rule); }
 .lines dt { font-size: .875rem; font-stretch: 82%; }
@@ -148,6 +152,20 @@ main > * { max-width: 68rem; margin-inline: auto; }
 .grey { color: #5b6076; }
 .lands { animation: land .28s cubic-bezier(.2, .9, .3, 1) both; }
 @keyframes land { from { transform: rotate(-3deg) scale(1.7); opacity: 0; } }
+
+/* ---- The three approvals, like the boxes for signatures on a paper form ---- */
+
+.signatures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; border: 1.5px solid var(--ink); list-style: none; counter-reset: place; }
+.slip > .signatures { margin-top: 1rem; }
+.signatures li { min-height: 4.75rem; padding: .375rem .5rem .5rem; counter-increment: place; }
+.signatures li + li { border-left: 1.5px solid var(--ink); }
+.signatures span { display: block; font-size: .8125rem; font-stretch: 82%; line-height: 1.25; }
+.signatures span::before { content: counter(place) '. '; }
+.signatures b { display: block; font-size: 1.25rem; line-height: 1.2; color: var(--violet); }
+.signatures small { display: block; font-size: .75rem; font-stretch: 88%; line-height: 1.25; }
+.signatures .waits { box-shadow: inset 0 -4px var(--violet); }
+.signatures .waits small { font-weight: 650; }
+.signatures :is(.later, .skipped) small { color: var(--soft); }
 
 /* ---- The part that the gate reads ---- */
 
@@ -314,8 +332,11 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; padding-right: 0; 
   .office { grid-template-columns: 11rem minmax(0, 1fr); gap: 3rem; }
   .tabs { flex-direction: column; margin: 0; padding: .5rem 0; align-self: start; position: sticky; top: 1rem; }
   .tabs a { padding: .5rem 1rem; border-bottom: 0; border-left: 5px solid transparent; }
-  .now { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem 2.5rem; }
+  .now { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 1.5rem 2.5rem; }
   .now .count { grid-column: 1 / -1; }
+  .now > :is(.worries, .morepart) { grid-column: 1; }
+  .now > .waitingpart { grid-column: 2; grid-row: 2 / span 2; }
+  .now:not(:has(> .worries > .group:not([hidden]), > .morepart:not([hidden]))) > .waitingpart { grid-column: 1; }
   .tabbody > .slip { max-width: 30rem; }
 }
 
@@ -482,8 +503,13 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; padding-right: 0; 
 .pitch h1 { font-size: clamp(2.5rem, 1.6rem + 4.2vw, 4.25rem); font-weight: 800; font-stretch: 80%; line-height: .98; letter-spacing: -.01em; }
 .pitch p:not(.note) { font-size: 1.1875rem; }
 .pitch .button.big { width: auto; padding-inline: 1.5rem; }
+.pitch p { text-wrap: pretty; }
 
-.fan { position: relative; width: min(82%, 23rem); margin-left: 2.5%; padding: 2.5rem 0 1rem; }
+.fan { position: relative; width: 23rem; margin-left: .75rem; padding: 2.5rem 0 1rem; zoom: .64; }      /* a picture, so it shrinks as a whole */
+@media (min-width: 22.5rem) { .fan { zoom: .73; } }
+@media (min-width: 24.25rem) { .fan { zoom: .8; } }
+@media (min-width: 26.5rem) { .fan { zoom: .88; } }
+@media (min-width: 30rem) { .fan { zoom: 1; } }
 .fan .sheet { box-shadow: 0 1px 0 var(--rule), 0 14px 30px -18px rgb(27 31 75 / .55); }
 .fan .sheet:not(.slip) { position: absolute; inset: 2.5rem 0 1rem; transform-origin: 50% 105%; }
 .fan .blue { background: var(--blue); transform: rotate(12.5deg); }
@@ -493,11 +519,9 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; padding-right: 0; 
 .fan .white { transform: rotate(-2.5deg); transform-origin: 50% 105%; }
 .fan .who, .fan .lines dd { color: var(--ink); }
 .fan .stamp { animation-delay: .5s; }
-.code { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: .5rem; align-items: center; }
+.code { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1rem; align-items: center; }
 .code .qr { width: 100%; margin: 0; }
-.code .pin b { font-size: 2rem; }
-.fan .signed { grid-template-columns: minmax(0, 1fr) 9rem; }
-.fan .stamp { width: 9rem; }
+.code .pin b { font-size: 2.25rem; white-space: nowrap; }
 
 .copies, .journey, .facts { margin-top: 4.5rem; }
 .copies h2, .journey h2, .facts h2 { margin-bottom: 1rem; font-size: 1.75rem; }
@@ -517,11 +541,7 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; padding-right: 0; 
 @media (min-width: 58rem) {
   .home main { padding-top: 3.5rem; }
   .hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 4rem; }
-  .fan { width: 23rem; margin: 0 auto; }
-  .fan .signed { grid-template-columns: minmax(0, 1fr) 11rem; }
-  .fan .stamp { width: 11rem; }
-  .code { grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1rem; }
-  .code .pin b { font-size: 2.25rem; }
+  .fan { margin: 0 auto; }
   .copies > div { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
   .journey.two { grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 4rem; align-items: center; }
   .copies .slip { padding-bottom: 2.25rem; }
@@ -547,8 +567,8 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; padding-right: 0; 
 .stagetabs button[aria-pressed='true'] { opacity: 1; box-shadow: inset 0 4px 0 var(--violet); }
 .stagetabs button:nth-child(1) { background: var(--white); }
 .stagetabs button:nth-child(2) { background: var(--pink); }
-.stagetabs button:nth-child(3) { background: var(--yellow); }
-.stagetabs button:nth-child(4) { background: var(--green); }
+.stagetabs button:nth-child(3) { background: var(--green); }
+.stagetabs button:nth-child(4) { background: var(--yellow); }
 .stagetabs button:nth-child(5) { background: var(--blue); }
 .stage { display: flex; flex: 1; min-height: 0; padding: 0; gap: .5rem; }
 .stage > * { max-width: none; margin: 0; }
