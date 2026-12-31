@@ -45,6 +45,12 @@ const char *answerText(int answer)
         case WRONG_PASSWORD:    return "Your current password is wrong.";
         case PASSWORD_LENGTH:   return "A password needs 8 to 64 characters.";
         case NOT_SAVED:         return "The change could not be saved.";
+        case NO_TOWN:           return "Choose the nearest town from the list.";
+        case TOO_FAR:           return "That is not enough time for the road there and back.";
+        case NOT_TRAVELLING:    return "There is no trip to share.";
+        case NOT_SHARED:        return "Location sharing is switched off.";
+        case NOT_EXACT:         return "The phone does not know its place well enough. Switch on its location.";
+        case NOT_ON_ROAD:       return "Choose a place on your road.";
         case SHORT_NOTICE:
             sprintf(text, "A home exeat needs %d hours of notice.", NOTICE_HOURS);
             return text;

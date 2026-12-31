@@ -13,7 +13,7 @@
 #include "text.h"
 
 #define TEXT_SIZE  1900000
-#define MAX_FIELDS      20
+#define MAX_FIELDS      24
 
 /* These are static, so only the functions in this file can use them. */
 static char text[TEXT_SIZE];        /* the file that is being read or written */
@@ -159,6 +159,10 @@ int saveExeats(const Records *r)
         addField(e->letInBy);
         addTime(e->moreTime);
         addField(e->moreWhy);
+        addField(e->town);
+        addNumber(e->sharing);
+        addTime(e->arrivedAt);
+        addField(e->key);
         endLine();
     }
     return finishText("exeats.txt");
@@ -323,7 +327,7 @@ static int loadExeats(Records *r)
 
     while ((count = nextLine(&place, field)) > 0)
     {
-        if (count != 18 || r->exeatCount == MAX_EXEATS || typeFromName(field[2]) == 0 ||
+        if ((count != 18 && count != 22) || r->exeatCount == MAX_EXEATS || typeFromName(field[2]) == 0 ||
             statusFromName(field[8]) == 0 || readTime(field[6]) == 0 || readTime(field[7]) == 0)
         {
             return 0;
@@ -347,6 +351,13 @@ static int loadExeats(Records *r)
         copyText(e->letInBy, sizeof e->letInBy, field[15]);
         e->moreTime = readTime(field[16]);
         copyText(e->moreWhy, sizeof e->moreWhy, field[17]);
+        if (count == 22)                /* a file from before the map has 18 fields */
+        {
+            copyText(e->town, sizeof e->town, field[18]);
+            e->sharing = atoi(field[19]);
+            e->arrivedAt = readTime(field[20]);
+            copyText(e->key, sizeof e->key, field[21]);
+        }
         r->exeatCount++;
     }
     return 1;

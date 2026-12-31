@@ -7,6 +7,7 @@
 #include "input.h"
 #include "lists.h"
 #include "menus.h"
+#include "roadmap.h"
 #include "screen.h"
 #include "../core/answers.h"
 #include "../core/approval.h"
@@ -243,7 +244,7 @@ void affairsMenu(Records *r, int position)
     char        waiting[60];
     char        overdue[60];
     const char *options[] = {
-        waiting, overdue, "Who is out now", "Students", "Staff", "Closed dates", "Report",
+        waiting, overdue, "Who is out now", "Where everybody is", "Students", "Staff", "Closed dates", "Report",
         "Messages to guardians", "Somebody forgot a password", "Change my password"
     };
     char        title[120];
@@ -257,19 +258,20 @@ void affairsMenu(Records *r, int position)
         position = findStaff(r, id);        /* the list may have moved */
         sprintf(waiting, "Requests waiting for me (%d)", countPending(r, &r->staff[position]));
         sprintf(overdue, "Overdue students (%d)", countStatus(r, ST_OVERDUE));
-        choice = showMenu(title, options, 10, "Log out");
+        choice = showMenu(title, options, 11, "Log out");
         switch (choice)
         {
             case 1:  reviewRequests(r, &r->staff[position]);   break;
             case 2:  listOverdue(r);                           break;
             case 3:  listOut(r, "");                           break;
-            case 4:  studentsScreen(r);                        break;
-            case 5:  staffScreen(r, id);                       break;
-            case 6:  closedScreen(r);                          break;
-            case 7:  reportScreen(r);                          break;
-            case 8:  listMessages(r);                          break;
-            case 9:  forgottenScreen(r);                       break;
-            case 10: newPassword(r, ROLE_AFFAIRS, position);   break;
+            case 4:  everybodyScreen(r);                       break;
+            case 5:  studentsScreen(r);                        break;
+            case 6:  staffScreen(r, id);                       break;
+            case 7:  closedScreen(r);                          break;
+            case 8:  reportScreen(r);                          break;
+            case 9:  listMessages(r);                          break;
+            case 10: forgottenScreen(r);                       break;
+            case 11: newPassword(r, ROLE_AFFAIRS, position);   break;
         }
     } while (choice != 0);
 }

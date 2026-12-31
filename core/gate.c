@@ -13,6 +13,7 @@
 #include "records.h"
 #include "rules.h"
 #include "storage.h"
+#include "tracking.h"
 
 /* Makes a new 6-digit PIN that no other usable pass has. */
 void makePin(const Records *r, char pin[7])
@@ -81,7 +82,7 @@ int checkPass(const Exeat *e, time_t now)
 }
 
 /*
- * Lets a student out: records the time and tells the guardian.
+ * Lets a student out: records the time, begins the trail and tells the guardian.
  * Returns ALLOWED, or the reason why the student may not leave.
  */
 int letOut(Records *r, int id, const Staff *who, time_t now)
@@ -105,6 +106,7 @@ int letOut(Records *r, int id, const Staff *who, time_t now)
     e->status = ST_OUT;
     e->exitTime = now;
     strcpy(e->letOutBy, who->id);
+    startTracking(e, now);
     if (!saveExeats(r))
     {
         return NOT_SAVED;
@@ -114,6 +116,7 @@ int letOut(Records *r, int id, const Staff *who, time_t now)
     formatDateTime(now, when, sizeof when);
     formatDateTime(e->returnBy, back, sizeof back);
     sprintf(message, "%s left campus at %s and is due back by %s.", s->name, when, back);
+    addFollowLink(message, sizeof message, e->key);
     sendNotice(r, s, message, now);
     return ALLOWED;
 }
@@ -142,6 +145,7 @@ int letIn(Records *r, int id, const Staff *who, time_t now)
     e->moreTime = 0;                        /* no longer needs more time */
     e->moreWhy[0] = '\0';
     strcpy(e->letInBy, who->id);
+    endTracking(e, now);
     if (e->status == ST_RETURNED_LATE)
     {
         s->disciplinaryHold = 1;

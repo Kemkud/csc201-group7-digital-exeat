@@ -7,6 +7,7 @@ import { studentPage } from './student.js';
 import { wardenPage } from './staff.js';
 import { gatePage } from './gate.js';
 import { affairsPage } from './affairs.js';
+import { calmly, listen } from './live.js';
 
 const VIEWS = {
   Student: { paper: 'white', title: 'Student', open: studentPage },
@@ -24,7 +25,6 @@ const footer = document.querySelector('.foot');
 
 let view = null;                                    // the open page
 let stillUntil = 0;                                 // no redrawing before this time, so a stamp can be seen
-let waiting = null;
 let newest = 0;                                     // answers can arrive in the wrong order
 
 addInk();
@@ -94,35 +94,14 @@ function showWithoutNetwork(message) {
   }
 }
 
-/* The server says "changed" the moment somebody approves, scans or cancels something. */
-function listen() {
-  const line = new WebSocket(`${location.origin.replace('http', 'ws')}/api/live${isPractice ? `?copy=${copy}` : ''}`);
-  let heard = Date.now();                           // when the server last said something
-  let isOver = false;
-
-  /* A phone can lose its network without being told, so silence counts as a lost line too. */
-  const beat = setInterval(() => {
-    if (Date.now() - heard > 50000) again();
-    else if (line.readyState === WebSocket.OPEN) line.send('ping');
-  }, 20000);
-
-  function again() {
-    if (isOver) return;
-    isOver = true;
-    clearInterval(beat);
-    line.close();
-    if (view !== null) setTimeout(listen, 3000 + Math.random() * 4000);
-  }
-
-  line.onopen = refresh;                            // something may have changed before the line was open
-  line.onmessage = ({ data }) => {
-    heard = Date.now();
-    if (data !== 'changed') return;
-    clearTimeout(waiting);
-    waiting = setTimeout(refresh, 60);
-  };
-  line.onclose = again;
+/* The server tells every open page when something is new. */
+function hear(news) {
+  if (news === 'open') refresh();
+  else if (news === 'changed') refreshSoon();
+  else if (news.startsWith('moved')) view?.moved?.(news.split(' ').slice(1).map(Number));
 }
+const refreshSoon = calmly(refresh, 0);
+const startListening = () => listen(hear, () => view !== null);
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden && view !== null) refresh(); });
 setInterval(tickTimes, 20000);
@@ -205,7 +184,7 @@ function showDoor(title, text, action, buttonText, ...fields) {
         const answer = await ask(action, values);
         if (answer.ok) {
           await refresh();
-          listen();
+          startListening();
         } else {
           problem.textContent = answer.message;
         }
@@ -262,5 +241,5 @@ function showEnded() {
 
 if (isPractice && as === '') location.replace(`/practice?copy=${copy}`);
 await refresh();
-if (view !== null) listen();
+if (view !== null) startListening();
 if (!isPractice && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');

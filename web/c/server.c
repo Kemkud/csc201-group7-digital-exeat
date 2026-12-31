@@ -12,6 +12,7 @@
 #include "session.h"
 #include "../../core/dates.h"
 #include "../../core/notify.h"
+#include "../../core/pretend.h"
 #include "../../core/status.h"
 #include "../../core/storage.h"
 
@@ -53,11 +54,18 @@ FOR_HOST("start") int startWebsite(int practice)
 /* Answers the request in input. Returns the number for the browser, such as 200. */
 FOR_HOST("answer") int answerRequest(void)
 {
-    int code;
+    char followPage[120];
+    int  code;
 
     updateStatuses(&records, timeNow());
+    if (isPractice())
+    {
+        movePretendStudents(&records, timeNow());
+    }
     jsonStart(output, sizeof output);
     setForm(input);
+    getField("page", followPage, sizeof followPage);    /* the host knows the address */
+    setFollowPage(followPage);
     code = answerForm(&records, token);
     memset(input, 0, sizeof input);     /* it may hold a password, so do not keep it */
     if (!jsonFits())

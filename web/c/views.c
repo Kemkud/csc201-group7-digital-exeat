@@ -10,6 +10,7 @@
 #include "views.h"
 #include "form.h"
 #include "json.h"
+#include "map.h"
 #include "practice.h"
 #include "../../core/answers.h"
 #include "../../core/approval.h"
@@ -22,6 +23,28 @@
 
 #define MOST_MOVES 12
 #define MOST_ROWS  150
+
+/* ---- Short answers ---- */
+
+/* Writes a short answer: done or not, and a sentence that explains it. */
+int reply(int answer, const char *done)
+{
+    jsonOpen(NULL, '{');
+    jsonYesNo("ok", answer == ALLOWED);
+    jsonText("message", answer == ALLOWED ? done : answerText(answer));
+    jsonClose('}');
+    return 200;
+}
+
+/* Writes a refusal that has nothing to do with the exeat rules. */
+int refuse(int code, const char *message)
+{
+    jsonOpen(NULL, '{');
+    jsonYesNo("ok", 0);
+    jsonText("message", message);
+    jsonClose('}');
+    return code;
+}
 
 /* ---- Small parts that several pages share ---- */
 
@@ -71,6 +94,7 @@ static void putExeat(const Request *q, const Exeat *e)
     jsonNumber("id", e->id);
     jsonText("type", typeName(e->type));
     jsonText("destination", e->destination);
+    jsonText("town", e->town);
     jsonText("reason", e->reason);
     jsonNumber("sentAt", (double)e->sentAt);
     jsonNumber("leaveAt", (double)e->leaveAt);
@@ -190,6 +214,10 @@ static void putList(const Request *q, const char *name,
             jsonOpen(NULL, '{');
             putExeat(q, &q->r->exeats[i]);
             putStudent(q, &q->r->exeats[i]);
+            if (q->role == ROLE_AFFAIRS && fits == isOut)
+            {
+                putJourney(q, &q->r->exeats[i], 0);     /* only Student Affairs sees where */
+            }
             jsonClose('}');
             written++;
         }
@@ -254,6 +282,8 @@ static void studentHome(const Request *q)
             {
                 jsonText("pin", e->pin);        /* only the student ever sees the PIN */
                 putQr("qr", e->pin);
+                jsonNumber("sharing", e->sharing);
+                putJourney(q, e, 1);
             }
             jsonClose('}');
             written++;
@@ -498,6 +528,7 @@ int showPass(Request *q, const Exeat *e, const char *can, const char *message)
     jsonOpen("pass", '{');
     putExeat(q, e);
     putStudent(q, e);
+    jsonYesNo("sharing", e->sharing != SH_OFF);     /* only if it is on, never where */
     jsonClose('}');
     jsonClose('}');
     return 200;
@@ -574,6 +605,40 @@ int showMessages(Request *q)
         jsonText("text", n->text);
         jsonText("delivery", deliveryName(n->delivery));
         jsonClose('}');
+    }
+    jsonClose(']');
+    jsonClose('}');
+    return 200;
+}
+
+/* Practice copies only: the messages on the phone of one student's guardian. */
+int showInbox(Request *q)
+{
+    const Notice *n;
+    char matric[16];
+    int  i, j;
+
+    getId("matric", matric, sizeof matric);
+    i = findStudent(q->r, matric);
+    if (i == -1)
+    {
+        return reply(NOT_FOUND, "");
+    }
+    jsonOpen(NULL, '{');
+    jsonYesNo("ok", 1);
+    jsonNumber("now", (double)q->now);
+    jsonText("guardian", q->r->students[i].guardianName);
+    jsonOpen("messages", '[');
+    for (j = 0; j < q->r->noticeCount; j++)
+    {
+        n = &q->r->notices[j];
+        if (strcmp(n->phone, q->r->students[i].guardianPhone) == 0)
+        {
+            jsonOpen(NULL, '{');
+            jsonNumber("when", (double)n->when);
+            jsonText("text", n->text);
+            jsonClose('}');
+        }
     }
     jsonClose(']');
     jsonClose('}');

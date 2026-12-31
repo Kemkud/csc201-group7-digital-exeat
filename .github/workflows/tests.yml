@@ -17,8 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Compile the program
-        run: gcc -std=c99 -Wall -Wextra core/*.c terminal/*.c lib/*.c -o exeat
+        run: gcc -std=c99 -Wall -Wextra core/*.c terminal/*.c lib/*.c -lm -o exeat
       - name: Test the rules
-        run: gcc -std=c99 core/*.c lib/*.c terminal/platform.c tests/test_core.c -o test_core && ${{ matrix.here }}test_core
+        run: gcc -std=c99 core/*.c lib/*.c terminal/platform.c tests/test_core.c -lm -o test_core && ${{ matrix.here }}test_core
       - name: Test the online part
-        run: gcc -std=c99 core/*.c lib/*.c web/c/*.c tests/test_web.c -o test_web && ${{ matrix.here }}test_web
+        run: gcc -std=c99 core/*.c lib/*.c web/c/*.c tests/test_web.c -lm -o test_web && ${{ matrix.here }}test_web

@@ -7,6 +7,7 @@
 #include "rules.h"
 #include "answers.h"
 #include "dates.h"
+#include "journey.h"
 
 /* Returns 1 if the PIN of this exeat still works at the gate. */
 int isUsable(const Exeat *e)
@@ -103,6 +104,7 @@ int checkStanding(const Records *r, const Student *s, int type)
 int checkEligibility(const Records *r, const Student *s, const Exeat *wanted, time_t now)
 {
     int standing = checkStanding(r, s, wanted->type);
+    const Road *road;
 
     if (standing != ALLOWED)
     {
@@ -138,6 +140,12 @@ int checkEligibility(const Records *r, const Student *s, const Exeat *wanted, ti
         {
             return HOME_LIMIT;
         }
+    }
+    road = roadTo(wanted->town);
+    if (wanted->type != EMERGENCY && road != NULL &&
+        wanted->returnBy - wanted->leaveAt < 2 * travelTime(road->km))
+    {
+        return TOO_FAR;
     }
     return ALLOWED;
 }

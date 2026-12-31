@@ -3,7 +3,7 @@
  * The parts that hall wardens and Student Affairs share: slips to decide on, and
  * the list of students who are out. The warden's page is the pink copy.
  */
-import { ask, field, h, keep, lines, lock, phoneLink, say, serial, stamp, until, when, whenIn } from './ui.js';
+import { ask, field, goingTo, h, keep, lines, lock, phoneLink, say, serial, stamp, until, when, whenIn } from './ui.js';
 
 /* A line that tells staff if the student is on hold */
 function standing(e) {
@@ -51,7 +51,7 @@ export function requestSlip(e, { hold, refresh }) {
     h('p', { class: 'who' }, e.name),
     h('p', { class: 'id' }, `${e.matric}, ${e.hall}`),
     lines(
-      ['To', e.destination],
+      ['To', goingTo(e)],
       ['For', e.reason],
       ['Leaves', when(e.leaveAt)],
       ['Back by', when(e.returnBy)],
@@ -73,7 +73,7 @@ export function moreTimeSlip(e, { refresh }) {
     h('p', { class: 'who' }, e.name),
     h('p', { class: 'id' }, `${e.matric}, ${e.hall}`),
     lines(
-      ['Out in', e.destination],
+      ['Out in', goingTo(e)],
       ['Back by', when(e.returnBy), e.status === 'Overdue' ? 'late' : ''],
       ['Asks for', when(e.moreTime)],
       ['Because', e.moreWhy]),
@@ -90,11 +90,12 @@ export function outRow(e) {
       h('b', {}, e.name),
       h('p', {}, `${e.matric}, ${e.hall}`)),
     h('div', {},
-      h('p', {}, e.destination),
+      h('p', {}, goingTo(e)),
       isLate ? h('p', {}, h('strong', {}, `${e.late} late`), `, was due ${whenIn(e.returnBy)}`)
         : h('p', {}, 'Back ', until(e.returnBy), `, ${whenIn(e.returnBy)}`)),
     h('div', {},
-      h('p', {}, 'Guardian: ', e.guardian, ', ', phoneLink(e.phone))));
+      h('p', {}, 'Guardian: ', e.guardian, ', ', phoneLink(e.phone)),
+      e.journey ? h('p', {}, h('a', { href: `#map/${e.id}` }, 'Show on the map')) : null));
 }
 
 /* Late students first, then the ones who are due back soonest */
@@ -133,7 +134,7 @@ export function wardenPage(place, refresh, hold) {
       more.element.hidden = data.more.length === 0;
       out.show([...data.out].sort(byReturn), outRow);
       decided.show(data.decided, (e) => h('article', { class: 'row' },
-        h('div', {}, h('b', {}, e.name), h('p', {}, `${e.destination}, ${whenIn(e.leaveAt)}`)),
+        h('div', {}, h('b', {}, e.name), h('p', {}, `${goingTo(e)}, ${whenIn(e.leaveAt)}`)),
         h('div', {}, h('p', {}, e.status), e.note ? h('p', {}, e.note) : null)));
       decided.element.hidden = data.decided.length === 0;
     },

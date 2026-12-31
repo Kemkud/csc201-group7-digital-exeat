@@ -93,6 +93,14 @@ int writeFile(const char *name, const char *text)
     return rename(newPath, path) == 0;
 }
 
+void deleteFile(const char *name)
+{
+    char path[120];
+
+    snprintf(path, sizeof path, "%s/%s", folder, name);
+    remove(path);
+}
+
 void randomBytes(unsigned char *out, int count)
 {
 #ifdef _WIN32

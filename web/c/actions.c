@@ -12,6 +12,7 @@
 #include "actions.h"
 #include "form.h"
 #include "json.h"
+#include "map.h"
 #include "practice.h"
 #include "views.h"
 #include "../../core/answers.h"
@@ -30,26 +31,6 @@
 
 static char *newToken;              /* filled in when somebody logs in or out */
 static int   isFile;                /* 1 when the answer is a file for Excel  */
-
-/* Writes a short answer: done or not, and a sentence that explains it. */
-static int reply(int answer, const char *done)
-{
-    jsonOpen(NULL, '{');
-    jsonYesNo("ok", answer == ALLOWED);
-    jsonText("message", answer == ALLOWED ? done : answerText(answer));
-    jsonClose('}');
-    return 200;
-}
-
-/* Writes a refusal that has nothing to do with the exeat rules. */
-static int refuse(int code, const char *message)
-{
-    jsonOpen(NULL, '{');
-    jsonYesNo("ok", 0);
-    jsonText("message", message);
-    jsonClose('}');
-    return code;
-}
 
 /* ---- Logging in ---- */
 
@@ -161,6 +142,7 @@ static void readExeat(Exeat *e)
     memset(e, 0, sizeof *e);
     getField("type", type, sizeof type);
     getField("destination", e->destination, sizeof e->destination);
+    getField("town", e->town, sizeof e->town);
     getField("reason", e->reason, sizeof e->reason);
     e->type = typeFromName(type);
     e->leaveAt = getTime("leave");
@@ -432,10 +414,17 @@ static const Action actions[] = {
     { "home",          "SWAG", showHome },
     { "password",      "SWAG", doPassword },
 
+    { "towns",         "-",    showTowns },
+    { "road",          "-",    showRoad },
+    { "track",         "-",    showTrack },
+
     { "check",         "S",    doCheck },
     { "apply",         "S",    doApply },
     { "cancel",        "S",    doCancel },
     { "more",          "S",    doMore },
+    { "share",         "S",    doShare },
+    { "where",         "S",    doWhere },
+    { "checkin",       "S",    doCheckIn },
 
     { "approve",       "WA",   doApprove },
     { "refuse",        "WA",   doRefuse },
@@ -445,6 +434,8 @@ static const Action actions[] = {
     { "out",           "G",    doOut },
     { "in",            "G",    doIn },
 
+    { "journeys",      "A",    showJourneys },
+    { "journey",       "A",    showJourney },
     { "students",      "A",    showStudents },
     { "staff",         "A",    showStaff },
     { "messages",      "A",    showMessages },
@@ -461,6 +452,8 @@ static const Action actions[] = {
 
     { "people",        "P",    showPeople },
     { "clock",         "P",    doClock },
+    { "travel",        "P",    doTravel },
+    { "inbox",         "P",    showInbox },
     { "again",         "P",    doAgain },
     { "qr",            "P",    doQr }
 };

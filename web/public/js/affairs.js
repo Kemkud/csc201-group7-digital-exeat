@@ -1,12 +1,15 @@
 /*
  * affairs.js
- * The pages for Student Affairs: what needs an answer now, who is out, students,
+ * The pages for Student Affairs: what needs an answer now, the map, who is out, students,
  * staff, closed dates, messages and records. This is the green copy.
  */
-import { ask, field, forC, fromTo, h, keep, lock, phoneLink, say, serial, sure, when, whenIn } from './ui.js';
+import { ask, clockTime, copy, field, forC, fromTo, goingTo, h, keep, lock, phoneLink, say, serial, sure, tickTimes, when, whenIn, withLinks } from './ui.js';
+import { calmly } from './live.js';
+import { makeMap } from './map.js';
+import { facts, isLive, isQuiet, roadMap, warningNotes, whereabouts } from './roadmap.js';
 import { byReturn, group, moreTimeSlip, outRow, requestSlip } from './staff.js';
 
-const TABS = [['now', 'Now'], ['out', 'Out'], ['students', 'Students'], ['staff', 'Staff'], ['dates', 'Closed dates'], ['messages', 'Messages'], ['records', 'Records']];
+const TABS = [['now', 'Now'], ['map', 'Map'], ['out', 'Out'], ['students', 'Students'], ['staff', 'Staff'], ['dates', 'Closed dates'], ['messages', 'Messages'], ['records', 'Records']];
 
 export function affairsPage(place, refresh, hold) {
   const nav = h('nav', { class: 'tabs', 'aria-label': 'Pages' });
@@ -17,17 +20,23 @@ export function affairsPage(place, refresh, hold) {
   let current = null;                               // the open tab and its update function
   let recordsOf = '';                               // the student that Records shows, or everybody
 
-  const pages = { now: nowTab, out: outTab, students: studentsTab, staff: staffTab, dates: datesTab, messages: messagesTab, records: recordsTab };
+  const pages = { now: nowTab, map: mapTab, out: outTab, students: studentsTab, staff: staffTab, dates: datesTab, messages: messagesTab, records: recordsTab };
   const buttons = Object.fromEntries(TABS.map(([name, title]) => [name, h('a', { href: `#${name}` }, title)]));
   nav.append(...Object.values(buttons));
 
+  /* The address says which tab is open, such as #students, or #map/12 for one trip. */
   function openTab() {
-    const name = pages[location.hash.slice(1)] ? location.hash.slice(1) : 'now';
-    if (current?.name === name) return;
-    for (const [key, button] of Object.entries(buttons)) button.toggleAttribute('aria-current', key === name);
-    body.replaceChildren();
-    current = { name, update: pages[name]() };
-    if (home) current.update(home);
+    const [asked, part = ''] = location.hash.slice(1).split('/');
+    const name = pages[asked] ? asked : 'now';
+    if (current?.name !== name) {
+      current?.close?.();
+      for (const [key, button] of Object.entries(buttons)) button.toggleAttribute('aria-current', key === name);
+      body.replaceChildren();
+      const made = pages[name]();
+      current = { name, ...(typeof made === 'function' ? { update: made } : made) };
+      if (home) current.update(home);
+    }
+    current.open?.(part);
   }
   addEventListener('hashchange', openTab);
 
@@ -44,24 +53,134 @@ export function affairsPage(place, refresh, hold) {
   function nowTab() {
     const summary = h('p', { class: 'count' });
     const overdue = group('Overdue', '', 'slips');
+    const risk = group('Will be late', '', 'slips');
     const waiting = group('Requests', 'No requests are waiting for you.');
     const more = group('More time', '');
     const tools = { refresh, hold };
     overdue.element.classList.add('overduepart');
+    risk.element.classList.add('riskpart');
     waiting.element.classList.add('waitingpart');
-    body.append(h('div', { class: 'now' }, summary, overdue.element, waiting.element, more.element));
+    body.append(h('div', { class: 'now' }, summary, h('div', { class: 'worries' }, overdue.element, risk.element, more.element), waiting.element));
     return (data) => {
       const late = data.out.filter((e) => e.status === 'Overdue').sort(byReturn);
       summary.textContent = data.out.length === 0 ? 'Every student is on campus.'
         : `${data.out.length} ${data.out.length === 1 ? 'student is' : 'students are'} out${late.length ? `, ${late.length} overdue` : ''}.`;
       overdue.show(late, (e) => h('article', { class: 'notice bad' },
         h('b', {}, `${e.name} is ${e.late} late`),
-        h('p', {}, `${e.matric}, ${e.hall}. Went to ${e.destination}, was due back ${whenIn(e.returnBy)}.`),
+        h('p', {}, `${e.matric}, ${e.hall}. Went to ${goingTo(e)}, was due back ${whenIn(e.returnBy)}.`),
+        lastPlace(e),
         h('p', {}, 'Call the guardian: ', `${e.guardian}, `, phoneLink(e.phone))));
       overdue.element.hidden = late.length === 0;
+      const risky = data.out.filter((e) => e.status === 'Out' && e.journey?.tooLate).sort(byReturn);
+      risk.show(risky, (e) => h('article', { class: 'notice bad' },
+        h('b', {}, `${e.name} cannot be back in time`),
+        h('p', {}, `${e.matric}, ${e.hall}. Due back ${whenIn(e.returnBy)}, but the road back takes until about ${clockTime(e.journey.arrives || Math.max(e.journey.seen, data.now) + e.journey.wayBack)}.`),
+        lastPlace(e),
+        h('p', {}, 'Call the guardian: ', `${e.guardian}, `, phoneLink(e.phone))));
+      risk.element.hidden = risky.length === 0;
       waiting.show([...data.waiting].reverse(), (e) => requestSlip(e, tools));
       more.show(data.more, (e) => moreTimeSlip(e, tools));
       more.element.hidden = data.more.length === 0;
+    };
+  }
+
+  /* One line about where a student was seen last */
+  function lastPlace(e) {
+    if (!e.journey) return null;
+    const { title, place, stage, seen } = e.journey;
+    return h('p', {}, `${title}${stage === 'There' ? '' : `, ${place}`}, seen at ${clockTime(seen)}. `, h('a', { href: `#map/${e.id}` }, 'Show on the map'));
+  }
+
+  /* ---- Map ---- */
+
+  function mapTab() {
+    const box = h('div', { class: 'map', role: 'region', 'aria-label': 'Map of the students who are out' });
+    const search = h('input', { type: 'search', placeholder: 'Name, matric number or town', oninput: draw });
+    const bar = h('div', { class: 'bar' }, field('Search', search));
+    const list = group('On a trip', 'Every student is on campus.', 'rows trips');
+    const everybody = h('div', {}, bar, list.element);
+    const one = h('div', { class: 'onetrip' });
+    const desk = h('div', { class: 'mapdesk' }, box, h('div', { class: 'mapside' }, everybody, one));
+    let map = null;
+    let trips = [];
+    let trip = null;                                // the chosen one, with its road map
+    let chosen = 0;                                 // the number of its exeat, or 0 for everybody
+    let isOpen = true;
+    body.append(desk);
+    makeMap(box, (id) => { location.hash = `map/${id}`; }).then((made) => {
+      if (!isOpen) made.close();
+      else map = made;
+      draw();
+    }, () => box.replaceChildren(h('p', { class: 'none' }, 'The map did not load. The list and the road maps still work.')));
+
+    /* The ones that need attention come first. */
+    const worry = (t) => (t.status === 'Overdue' ? 3 : t.journey?.tooLate ? 2 : isQuiet(t) || !t.sharing ? 1 : 0);
+
+    async function load() {
+      const asked = chosen;
+      const [all, single] = await Promise.all([ask('journeys'), asked ? ask('journey', { id: asked }) : null]);
+      if (!isOpen || !all.ok) return;
+      trips = all.trips.sort((a, b) => worry(b) - worry(a) || a.returnBy - b.returnBy);
+      if (asked === chosen) trip = single?.trip ?? null;
+      draw();
+    }
+    const loadSoon = calmly(load, copy === null ? 3000 : 250);
+
+    function row(t) {
+      const { journey } = t;
+      const news = t.status === 'Overdue' ? [`${t.late} late`, 'badline'] : journey?.tooLate ? ['Will be late', 'badline']
+        : !t.sharing ? ['Location off', ''] : isLive(t) ? ['Live', 'livenow'] : [h('span', { 'data-until': journey?.seen ?? t.exitTime }), ''];
+      return h('a', { class: 'row trip', href: `#map/${t.id}` },
+        h('b', {}, t.name), h('span', { class: news[1] }, news[0]),
+        h('p', {}, journey ? `${journey.title}${journey.stage === 'There' ? '' : `, ${journey.place}`}` : goingTo(t)));
+    }
+
+    function draw() {
+      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const found = trips.filter((t) => words.every((word) => `${t.name} ${t.matric} ${t.hall} ${t.destination} ${t.journey?.town}`.toLowerCase().includes(word)));
+      everybody.hidden = chosen !== 0;
+      one.hidden = chosen === 0;
+      bar.hidden = trips.length < 6;
+      desk.classList.toggle('chosen', chosen !== 0);
+      list.show(found.map((t) => ({ ...t, live: isLive(t) })), row);
+      if (chosen !== 0) keep(one, trip ? [{ ...trip, live: isLive(trip), quiet: isQuiet(trip) }] : [], slip, () => 'trip');
+      tickTimes(desk);
+      if (chosen === 0) map?.showAll(found);
+      else if (trip) map?.showOne(trip);
+    }
+
+    function slip(t) {
+      const link = `${location.origin}/track${copy === null ? '' : `?copy=${copy}`}#${t.key}`;
+      return h('article', { class: 'slip' },
+        h('p', {}, h('a', { href: '#map' }, 'All students')),
+        h('header', {}, h('h2', {}, t.name), serial(t.id)),
+        h('p', { class: 'id' }, `${t.matric}, ${t.hall}`),
+        t.journey ? [whereabouts(t), warningNotes(t), facts(t)] : h('p', {}, 'This exeat has no road map.'),
+        h('div', { class: 'buttons' },
+          h('a', { class: 'button', href: `tel:${t.phone}` }, `Call ${t.guardian}`),
+          t.key ? h('button', { class: 'button plain', onclick: () => navigator.clipboard.writeText(link).then(() => say('Link copied. Only give it to the guardian.'), () => say(link)) }, 'Copy the guardian’s link') : null),
+        t.journey ? roadMap(t) : null);
+    }
+
+    const minute = setInterval(loadSoon, 60000);    // the expected times move on, even if nobody sends a place
+    return {
+      update: loadSoon,
+      moved: loadSoon,
+      open(part) {
+        const id = Number(part) || 0;
+        if (id === chosen) return;
+        chosen = id;
+        trip = null;
+        map?.forgetView();
+        draw();
+        load();
+        if (id !== 0) scrollTo({ top: 0 });
+      },
+      close() {
+        isOpen = false;
+        clearInterval(minute);
+        map?.close();
+      },
     };
   }
 
@@ -238,7 +357,7 @@ export function affairsPage(place, refresh, hold) {
       if (!answer.ok) return;
       list.show(answer.messages, (message) => h('article', { class: 'row message' },
         h('div', {}, h('b', {}, `Guardian of ${message.student}`), h('p', {}, message.phone, message.email ? `, ${message.email}` : '')),
-        h('div', {}, h('p', {}, message.text)),
+        h('div', {}, h('p', {}, withLinks(message.text))),
         h('div', { class: 'right' }, h('p', {}, when(message.when)), h('p', { class: message.delivery === 'Failed' ? 'badline' : '' }, words[message.delivery]))),
         (message) => `${message.when} ${message.text}`);
     };
@@ -277,7 +396,7 @@ export function affairsPage(place, refresh, hold) {
       if (!answer.ok || asked !== recordsOf) return;
       list.show(answer.exeats, (e) => h('article', { class: 'row' },
         h('div', {}, h('b', {}, e.name), h('p', {}, `${e.matric}, ${e.hall}`)),
-        h('div', {}, h('p', {}, `${e.type}, ${e.destination}`), h('p', {}, fromTo(e.leaveAt, e.returnBy))),
+        h('div', {}, h('p', {}, `${e.type}, ${goingTo(e)}`), h('p', {}, fromTo(e.leaveAt, e.returnBy))),
         h('div', { class: 'right' }, h('p', { class: ['Overdue', 'Returned late', 'Refused'].includes(e.status) ? 'badline' : '' }, e.status), serial(e.id))));
     }
 
@@ -294,8 +413,14 @@ export function affairsPage(place, refresh, hold) {
     };
   }
 
+  const refreshCalmly = calmly(refresh, 60000);
   openTab();
   return {
+    /* Somebody on a trip has a new place. The map wants to know at once, the other tabs can wait. */
+    moved() {
+      if (current.moved) current.moved();
+      else refreshCalmly();
+    },
     update(data) {
       home = data;
       const waiting = data.waiting.length + data.more.length;

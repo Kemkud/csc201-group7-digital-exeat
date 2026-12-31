@@ -20,11 +20,20 @@
 #define NOTICE_HOURS     48   /* a home exeat needs this many hours of notice */
 #define HOME_PER_MONTH    1   /* home exeats allowed in one month             */
 
+/* Rules about where students are */
+#define BUS_SPEED        50   /* km in one hour, for a bus on these roads      */
+#define ARRIVED_KM       10   /* the middle of a town can be this far away on arrival */
+#define OFF_ROAD_KM      10   /* further than this from the road is worth a look */
+#define WORST_METRES   2000   /* a phone that is less exact than this is not believed */
+#define LINK_HOURS       24   /* how long the guardian's page stays after the return  */
+#define KEEP_DAYS         7   /* how long the places are kept after the return        */
+
 enum Role     { ROLE_NONE, ROLE_STUDENT, ROLE_WARDEN, ROLE_AFFAIRS, ROLE_SECURITY };
 enum Type     { DAY = 1, HOME, EMERGENCY };
 enum Status   { ST_PENDING = 1, ST_APPROVED, ST_REFUSED, ST_CANCELLED, ST_EXPIRED,
                 ST_OUT, ST_OVERDUE, ST_RETURNED, ST_RETURNED_LATE };
 enum Delivery { DL_SAVED = 1, DL_SENT, DL_FAILED };
+enum Sharing  { SH_OFF, SH_PHONE, SH_PRETEND };     /* SH_PRETEND is for practice copies */
 
 typedef struct {
     char matric[16];
@@ -65,6 +74,10 @@ typedef struct {
     char   letInBy[16];       /* security officer at the return     */
     time_t moreTime;          /* a later return time asked for, or 0 */
     char   moreWhy[120];      /* why the student needs more time    */
+    char   town[24];          /* the nearest town in towns.c        */
+    int    sharing;           /* SH_OFF, or who sends the places    */
+    time_t arrivedAt;         /* when the student reached the town, or 0 */
+    char   key[24];           /* opens the guardian's page, or ""   */
 } Exeat;
 
 typedef struct {
@@ -79,7 +92,7 @@ typedef struct {
     char   student[48];
     char   phone[16];
     char   email[64];
-    char   text[240];
+    char   text[320];
     int    delivery;          /* DL_SAVED, DL_SENT or DL_FAILED */
 } Notice;
 

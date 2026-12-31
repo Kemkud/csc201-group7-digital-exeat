@@ -7,9 +7,11 @@
 
 #include "models.h"
 
-#define MESSAGE_SIZE 240
+#define MESSAGE_SIZE 320
 
 void sendNotice(Records *r, const Student *s, const char *message, time_t now);
+void setFollowPage(const char *address);
+void addFollowLink(char *message, int size, const char *key);
 void markNotice(Records *r, int id, int delivery);
 void maskPhone(const char *phone, char out[16]);
 

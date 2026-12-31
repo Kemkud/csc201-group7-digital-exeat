@@ -11,7 +11,10 @@
 #include "form.h"
 #include "json.h"
 #include "../../core/dates.h"
+#include "../../core/gate.h"
+#include "../../core/journey.h"
 #include "../../core/platform.h"
+#include "../../core/pretend.h"
 #include "../../core/sample.h"
 #include "../../core/status.h"
 #include "../../core/storage.h"
@@ -71,28 +74,87 @@ int loadPractice(Records *r)
     return loadAll(r) == 1;
 }
 
-/* Moves the clock forward by a number of hours, and does what time does. */
+/* Moves the clock forward, and does what time does. Returns 0 if it cannot go further. */
+static int moveClock(Request *q, long seconds)
+{
+    if (seconds < 60 || seconds > 366L * 24 * 3600 || ahead + seconds > MOST_AHEAD)
+    {
+        return 0;
+    }
+    setAhead(ahead + seconds);
+    q->now = timeNow();
+    updateStatuses(q->r, q->now);
+    movePretendStudents(q->r, q->now);
+    return 1;
+}
+
+/* Moves the clock forward by one hour or one day. */
 int doClock(Request *q)
 {
     int hours = getNumber("hours");
 
-    if (hours < 1 || hours > 24 || ahead + hours * 3600L > MOST_AHEAD)
+    if (hours < 1 || hours > 24 || !moveClock(q, hours * 3600L))
     {
-        jsonOpen(NULL, '{');
-        jsonYesNo("ok", 0);
-        jsonText("message", "The practice clock cannot go further. Start again instead.");
-        jsonClose('}');
-        return 200;
+        return refuse(200, "The practice clock cannot go further. Start again instead.");
     }
-    setAhead(ahead + hours * 3600L);
-    q->now = timeNow();
-    updateStatuses(q->r, q->now);
     return showPeople(q);
+}
+
+/*
+ * Moves the clock by a few minutes, so everybody can watch one student travel. The page
+ * asks for this again and again. A student who is staying in the town leaves it at once.
+ */
+int doTravel(Request *q)
+{
+    char    matric[16];
+    int     i;
+    long    seconds = 300;
+    Trail   t;
+    Journey j;
+    Exeat  *e;
+
+    getId("matric", matric, sizeof matric);
+    i = findByMatric(q->r, matric);
+    if (i == -1 || q->r->exeats[i].exitTime == 0)
+    {
+        return refuse(200, "The student is still at school. Approve the exeat first, and let the student out at the gate.");
+    }
+    e = &q->r->exeats[i];
+    if (e->sharing != SH_PRETEND)
+    {
+        return refuse(200, "On the student's pass, press \"Share my location\" first.");
+    }
+    loadTrail(e->id, &t);
+    readJourney(e, &t, q->now, &j);
+    if (j.stage == JN_THERE && startsBack(&j) > q->now + seconds)
+    {
+        seconds = (long)(startsBack(&j) - q->now);
+    }
+    if (!moveClock(q, seconds))
+    {
+        return refuse(200, "The practice clock cannot go further. Start again instead.");
+    }
+
+    loadTrail(e->id, &t);
+    readJourney(e, &t, q->now, &j);
+    jsonOpen(NULL, '{');
+    jsonYesNo("ok", 1);
+    jsonNumber("now", (double)q->now);
+    jsonText("stage", stageName(j.stage));
+    jsonYesNo("atGate", j.stage == JN_BACK && j.km <= 0);
+    jsonClose('}');
+    return 200;
 }
 
 /* Starts again with the same made-up people and the real time. */
 int doAgain(Request *q)
 {
+    int i;
+
+    for (i = 0; i < q->r->exeatCount; i++)
+    {
+        deleteTrail(q->r->exeats[i].id);
+    }
     setAhead(0);
     fillWithSample(q->r);
     q->now = timeNow();

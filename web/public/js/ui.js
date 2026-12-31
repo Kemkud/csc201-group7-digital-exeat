@@ -240,14 +240,26 @@ export function field(label, input, hint) {
   return h('label', { class: 'field' }, h('span', {}, label), input, hint ? h('small', {}, hint) : null);
 }
 
+/* "Ilorin", or "My uncle, Ilorin" if the student did not write the town */
+export function goingTo({ destination, town }) {
+  const isThere = !town || destination.toLowerCase().includes(town.split(' ')[0].toLowerCase());
+  return isThere ? destination : `${destination}, ${town}`;
+}
+
 /* A phone number that starts a call when it is tapped */
 export const phoneLink = (number) => h('a', { href: `tel:${number}` }, number);
+
+/* Makes a link of the address in a message */
+export function withLinks(text) {
+  return text.split(/(https?:\/\/\S+)/).map((part, i) => (i % 2 === 1 ? h('a', { href: part }, part) : part));
+}
 
 /* Moves the time in every element that counts down or up. */
 export function tickTimes(root = document) {
   for (const element of root.querySelectorAll('[data-until]')) {
     const left = Number(element.dataset.until) - now();
-    element.textContent = left >= 0 ? `in ${lengthOf(left)}` : `${lengthOf(-left)} ago`;
+    if (Math.abs(left) < 45) element.textContent = 'just now';
+    else element.textContent = left >= 0 ? `in ${lengthOf(left)}` : `${lengthOf(-left)} ago`;
   }
 }
 

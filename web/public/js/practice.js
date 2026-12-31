@@ -1,11 +1,13 @@
 /*
  * practice.js
- * The practice stage: the student, the warden, Student Affairs and the gate next to
- * each other, all working on the same private set of made-up people.
+ * The practice stage: the student, the warden, the gate, Student Affairs and the guardian
+ * next to each other, all working on the same private set of made-up people.
  */
 import { clockTime, h, lock, qrCode, say, sure } from './ui.js';
 
-const PLAYERS = [['Student', 'CSC/24/0101'], ['Hall warden', 'W02'], ['Student Affairs', 'SA01'], ['Main gate', 'SEC01']];
+const PLAYERS = [['Student', 'CSC/24/0101'], ['Hall warden', 'W02'], ['Main gate', 'SEC01'], ['Student Affairs', 'SA01'], ['Guardian', '']];
+const TRAVELLER = PLAYERS[0][1];
+const AFFAIRS = 3;                                  // the place of the page with the map
 const KEY = 'exeat-practice';
 
 const stage = document.querySelector('.stage');
@@ -44,12 +46,13 @@ function showClock(seconds) {
   clock.textContent = `${day}, ${clockTime(time)}`;
 }
 
-/* ---- The four pages ---- */
+/* ---- The five pages ---- */
 
 const frames = PLAYERS.map(([title]) => h('iframe', { title }));
 
 function openFrame(i) {
-  const address = `/app?${new URLSearchParams({ copy, as: PLAYERS[i][1] })}`;
+  const isGuardian = PLAYERS[i][1] === '';
+  const address = isGuardian ? `/track?${new URLSearchParams({ copy, of: TRAVELLER })}` : `/app?${new URLSearchParams({ copy, as: PLAYERS[i][1] })}`;
   if (!frames[i].getAttribute('src')) frames[i].src = address;
 }
 
@@ -74,6 +77,45 @@ async function moveClock(event) {
     if (answer.ok) showClock(answer.now);
     say(answer.ok ? `The clock moved ${hours === '1' ? 'one hour' : 'one day'} forward.` : answer.message, !answer.ok);
   });
+}
+
+/* ---- Playing the trip ---- */
+
+let isPlaying = false;
+
+/* Moves the clock five minutes at a time, so everybody can watch Aisha travel. */
+async function play() {
+  const button = document.querySelector('#play');
+  if (isPlaying) {
+    isPlaying = false;
+    return;
+  }
+  isPlaying = true;
+  button.textContent = 'Pause';
+  openFrame(AFFAIRS);
+  if (frames[AFFAIRS].contentWindow.location.pathname === '/app') frames[AFFAIRS].contentWindow.location.hash = 'map';
+  if (isWide.matches) stage.scrollTo({ left: stage.scrollWidth, behavior: 'smooth' });
+  let first = null;                                 // where the trip was when we began
+  while (isPlaying) {
+    const answer = await ask('travel', { matric: TRAVELLER });
+    if (!answer.ok) {
+      say(answer.message, true);
+      break;
+    }
+    showClock(answer.now);
+    first ??= answer.stage;
+    if (answer.stage === 'There' && first !== 'There') {
+      say('Aisha has arrived. Play the trip again to see the way back.');
+      break;
+    }
+    if (answer.atGate) {
+      say('Aisha is at the gate. Type her PIN there to let her in.');
+      break;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 900));
+  }
+  isPlaying = false;
+  button.textContent = 'Play the trip';
 }
 
 async function startAgain() {
@@ -133,6 +175,7 @@ async function start() {
   });
   addEventListener('message', ({ origin, data }) => { if (origin === location.origin && data?.now) showClock(data.now); });
   for (const button of document.querySelectorAll('[data-hours]')) button.addEventListener('click', moveClock);
+  document.querySelector('#play').addEventListener('click', play);
   document.querySelector('#again').addEventListener('click', startAgain);
   document.querySelector('#phone').addEventListener('click', addPhone);
 }

@@ -13,6 +13,7 @@ int  loadPractice(Records *r);
 long practiceAhead(void);
 
 int  doClock(Request *q);
+int  doTravel(Request *q);
 int  doAgain(Request *q);
 int  doQr(Request *q);
 

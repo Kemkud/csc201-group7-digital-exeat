@@ -10,6 +10,7 @@
 #include "notify.h"
 #include "records.h"
 #include "storage.h"
+#include "tracking.h"
 
 #define ONE_DAY 86400
 
@@ -27,13 +28,18 @@ static time_t changesAt(const Exeat *e)
     {
         return tooLate < midnight ? tooLate : midnight;
     }
+    if (e->returnTime != 0 && e->key[0] != '\0')
+    {
+        return e->returnTime + KEEP_DAYS * ONE_DAY;     /* its places are deleted then */
+    }
     return 0;
 }
 
 /*
  * Goes through every exeat and changes the ones whose time has come:
  *   a student who is out past the return time becomes overdue,
- *   a request or pass that was not used on its leaving date expires.
+ *   a request or pass that was not used on its leaving date expires,
+ *   and a week after the return, the places where the student has been are deleted.
  * Returns how many exeats were changed.
  */
 int updateStatuses(Records *r, time_t now)
@@ -53,6 +59,12 @@ int updateStatuses(Records *r, time_t now)
             continue;
         }
 
+        changed++;
+        if (e->returnTime != 0)
+        {
+            forgetPlaces(e);
+            continue;
+        }
         s = &r->students[findStudent(r, e->matric)];
         message[0] = '\0';
         if (e->status == ST_OUT)
@@ -70,7 +82,6 @@ int updateStatuses(Records *r, time_t now)
             }
             e->status = ST_EXPIRED;
         }
-        changed++;
         if (message[0] != '\0')
         {
             sendNotice(r, s, message, now);

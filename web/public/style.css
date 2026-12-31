@@ -1,8 +1,8 @@
 /*
  * style.css
- * The look of an exeat booklet with four carbon copies: the student writes on the
- * white sheet, and the pink, green and yellow copies go to the hall warden, Student
- * Affairs and the main gate. The colour of the paper always says whose page it is.
+ * The look of an exeat booklet with five carbon copies: the student writes on the
+ * white sheet, and the pink, green, yellow and blue copies go to the hall warden, Student
+ * Affairs, the main gate and the guardian. The colour of the paper says whose page it is.
  */
 
 @font-face {
@@ -29,6 +29,7 @@
   --pink: #fbd9e1;
   --green: #cfead5;
   --yellow: #fce88a;
+  --blue: #bfdcf7;
   --desk: #dfe5ec;                  /* the table under the papers */
   --red: #ae1029;                   /* the numbering machine, and bad news */
   --violet: #5a2ba0;                /* the stamp pad */
@@ -40,8 +41,9 @@
 [data-paper='pink'] { --paper: var(--pink); }
 [data-paper='green'] { --paper: var(--green); }
 [data-paper='yellow'] { --paper: var(--yellow); }
+[data-paper='blue'] { --paper: var(--blue); }
 
-* { box-sizing: border-box; }
+*, ::before, ::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
 html { -webkit-text-size-adjust: 100%; }
@@ -67,6 +69,7 @@ button, input, select { font: inherit; color: inherit; letter-spacing: inherit; 
 
 :focus-visible { outline: 3px solid var(--violet); outline-offset: 3px; border-radius: 2px; }
 .ink { position: absolute; width: 0; height: 0; overflow: hidden; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ---- The top and bottom of a page ---- */
 
@@ -107,7 +110,7 @@ main > * { max-width: 68rem; margin-inline: auto; }
 .slip > * + * { margin-top: .75rem; }
 
 /* The first sheet has its copies under it, like the booklet. */
-.slip.original { margin-bottom: 1rem; box-shadow: 0 4px 0 var(--pink), 0 5px 0 var(--rule), 0 9px 0 var(--green), 0 10px 0 var(--rule), 0 14px 0 var(--yellow), 0 15px 0 var(--rule); }
+.slip.original { margin-bottom: 1.25rem; box-shadow: 0 4px 0 var(--pink), 0 5px 0 var(--rule), 0 9px 0 var(--green), 0 10px 0 var(--rule), 0 14px 0 var(--yellow), 0 15px 0 var(--rule), 0 19px 0 var(--blue), 0 20px 0 var(--rule); }
 
 .slip > header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-bottom: .5rem; border-bottom: 2px solid var(--ink); }
 .serial { flex: none; color: var(--red); font-size: 1rem; font-weight: 600; font-stretch: 100%; letter-spacing: .03em; white-space: nowrap; }
@@ -256,6 +259,9 @@ input:disabled { opacity: .45; cursor: default; }
 
 /* The stubs that stay in the booklet when a slip has been torn out */
 .past { display: grid; gap: .75rem; align-content: start; }
+.travel:has(.slip) + .past { margin-top: 2rem; }
+.travel > :empty { display: none; }
+.top-notes + div:has(> .share) { margin-bottom: 1.25rem; }
 .stubs { display: grid; gap: .375rem; }
 .stub { position: relative; padding: .625rem 1.75rem .625rem 1rem; background: var(--white); }
 .stub::after { content: ''; position: absolute; inset: 0 0 0 auto; width: 10px; background: radial-gradient(circle, var(--desk) 2.6px, transparent 3px) center / 10px 10px repeat-y; }
@@ -286,6 +292,8 @@ input:disabled { opacity: .45; cursor: default; }
 .tabs a[aria-current] { border-color: var(--ink); font-weight: 750; }
 .tabbody { display: grid; gap: 1.5rem; align-content: start; min-width: 0; }
 .now { display: grid; gap: 1.5rem; align-items: start; }
+.worries { display: grid; gap: 1.5rem; }
+.worries:not(:has(> .group:not([hidden]))) { display: none; }
 .now .group + .group { margin-top: 0; }
 .now .count { margin: 0; }
 .bar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
@@ -306,11 +314,119 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; padding-right: 0; 
   .office { grid-template-columns: 11rem minmax(0, 1fr); gap: 3rem; }
   .tabs { flex-direction: column; margin: 0; padding: .5rem 0; align-self: start; position: sticky; top: 1rem; }
   .tabs a { padding: .5rem 1rem; border-bottom: 0; border-left: 5px solid transparent; }
-  .now { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 1.5rem 2.5rem; }
+  .now { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem 2.5rem; }
   .now .count { grid-column: 1 / -1; }
-  .waitingpart { grid-column: 2; grid-row: 2 / span 2; }
   .tabbody > .slip { max-width: 30rem; }
 }
+
+/* ---- The map. It is printed on the paper of the page, like everything else. ---- */
+
+.map { position: relative; isolation: isolate; height: 46dvh; min-height: 17rem; background: var(--paper); border: 2px solid var(--ink); }
+.map .leaflet-tile-pane { filter: grayscale(1) contrast(1.15) brightness(1.06); }
+.leaflet-sheet-pane { z-index: 250; pointer-events: none; background: var(--paper); mix-blend-mode: multiply; }
+.leaflet-container { font: inherit; font-size: .8125rem; background: var(--paper); }
+.leaflet-container .leaflet-control-attribution { padding: .125rem .375rem; background: rgb(255 255 255 / .82); color: var(--ink); font-size: .6875rem; }
+.leaflet-container .leaflet-control-attribution a { color: inherit; text-decoration: underline; }
+.leaflet-container .leaflet-bar { border: 2px solid var(--ink); border-radius: 0; box-shadow: none; }
+.leaflet-container .leaflet-bar a { width: 2.5rem; height: 2.5rem; color: var(--ink); font: 600 1.375rem/2.4rem Archivo, sans-serif; border-radius: 0; }
+.leaflet-container .leaflet-tooltip { padding: .125rem .4375rem; color: var(--ink); border: 2px solid var(--ink); border-radius: 0; box-shadow: none; font-weight: 600; }
+.leaflet-container .leaflet-tooltip::before { display: none; }
+
+/* A student on the map is a flag in the ground. It is hollow when the phone is silent. */
+.flag b { position: absolute; left: -2px; bottom: 13px; padding: .125rem .4375rem; background: #fff; border: 2px solid var(--ink); color: var(--ink); font-size: .8125rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.flag.left b { left: auto; right: -2px; }
+.flag.below b { bottom: auto; top: 13px; }
+.pole:not(:hover, :focus) .flag.nameless b { visibility: hidden; }
+.flag i { position: absolute; left: -8px; bottom: -8px; width: 16px; height: 16px; background: #fff; border: 3px solid var(--ink); border-radius: 50%; }
+.flag.live i { background: var(--violet); }
+.flag.late b { background: var(--red); border-color: var(--red); color: #fff; }
+.flag.late i { border-color: var(--red); }
+.flag.late.live i { background: var(--red); }
+.flag.school b { background: var(--ink); color: #fff; }
+.flag.school i { left: -6px; bottom: -6px; width: 12px; height: 12px; background: var(--ink); border-radius: 0; }
+.map:not(.zooming) .pole { transition: transform .85s linear; }
+.pole:focus-visible { outline: 0; }
+.pole:focus-visible .flag b { outline: 3px solid var(--violet); outline-offset: 2px; }
+
+.mapdesk { display: grid; gap: 1.25rem; align-items: start; }
+.mapside { display: grid; gap: 1.25rem; min-width: 0; }
+.mapside .bar { margin-bottom: 1.25rem; }
+.office .row.trip { grid-template-columns: minmax(0, 1fr) auto; text-decoration: none; }
+.trip > b { text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: .18em; }
+.trip:hover > b { text-decoration-color: currentColor; }
+.trip > span { font-size: .9375rem; }
+.trip > p { grid-column: 1 / -1; }
+
+.where { font-size: 1.25rem; line-height: 1.3; }
+.where b { display: block; font-weight: 700; }
+.where span { font-size: 1.0625rem; }
+.livenow { color: #14693a; font-weight: 700; }
+.livenow::before { content: ''; display: inline-block; width: .5rem; height: .5rem; margin-right: .3125rem; background: currentColor; border-radius: 50%; }
+
+@media (min-width: 62rem) {
+  .office:has(.mapdesk) { max-width: 100rem; gap: 2rem; }
+  .mapdesk { grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); gap: 1.5rem; }
+  .mapdesk .map { position: sticky; top: 1.25rem; height: calc(100dvh - 6rem); }
+}
+
+/* ---- The road map: the whole road on one strip ---- */
+
+.roadmap > * + * { margin-top: .625rem; }
+.slip > .buttons + .roadmap { margin-top: 1.5rem; }
+.striphead { display: flex; justify-content: space-between; padding-bottom: .25rem; border-bottom: 2px solid var(--ink); font-size: .875rem; font-stretch: 86%; }
+.strip { --side: 4.25rem; margin: 0; padding: 0; list-style: none; }
+.strip li { position: relative; display: grid; grid-template-columns: var(--side) 1.875rem minmax(0, 1fr) var(--side); align-content: start; min-height: var(--tall); }
+
+/* The road between two stops, and in violet the part that is done */
+.strip li:not(:last-child)::before, .strip li:not(:last-child)::after { content: ''; position: absolute; }
+.strip li::before { left: calc(var(--side) + .9375rem - 6px); top: .6875rem; width: 12px; height: 100%; background: repeating-linear-gradient(var(--ink) 0 5px, transparent 5px 11px) center / 1.5px 100% no-repeat, linear-gradient(90deg, var(--ink) 2px, #fff 2px 10px, var(--ink) 10px); }
+.strip li::after { left: calc(var(--side) + .9375rem - 2.5px); top: calc(.6875rem + var(--from) * 100%); width: 5px; height: calc((var(--to) - var(--from)) * 100%); background: var(--violet); }
+
+.stopname { grid-column: 3; padding-left: .125rem; line-height: 1.375rem; }
+.stopname::before { content: ''; position: absolute; z-index: 1; left: calc(var(--side) + .9375rem - 9px); top: calc(.6875rem - 9px); width: 18px; height: 18px; background: #fff; border: 3px solid var(--ink); border-radius: 50%; }
+.strip .passed .stopname::before { background: var(--violet); }
+.strip li:first-child .stopname::before { border-radius: 0; }
+.stopname b { font-weight: 700; margin-right: .375rem; }
+.stopname small { white-space: nowrap; }
+.time { line-height: 1.375rem; }
+.time.there { grid-column: 1; }
+.time.back { grid-column: 4; text-align: right; }
+.time :is(small, b) { font-size: .9375rem; }
+.time small { font-size: .8125rem; font-stretch: 86%; }
+.time .day { display: block; line-height: 1.1; }
+.time:is(.expected, .latest) { color: var(--soft); }
+.time:is(.expected, .latest) b { font-weight: 450; }
+
+/* Where the student is now, with an arrow that shows the direction */
+.here { position: absolute; z-index: 2; left: 0; right: 0; top: calc(.6875rem + var(--part) * 100%); display: grid; grid-template-columns: var(--side) 1.875rem minmax(0, 1fr) var(--side); align-items: center; transform: translateY(-50%); }
+.here i { grid-column: 2; grid-row: 1; justify-self: center; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; background: var(--violet); border: 3px solid #fff; border-radius: 50%; outline: 2px solid var(--violet); }
+.here i::before { content: ''; border: 5px solid transparent; border-top: 8px solid #fff; border-bottom: 0; }
+.here.back i::before { border-top: 0; border-bottom: 8px solid #fff; }
+.here > span { grid-row: 1; color: var(--violet); font-weight: 750; }
+.here.there > span { grid-column: 1; }
+.here.back > span { grid-column: 4; text-align: right; }
+.here.live i::after { content: ''; position: absolute; width: 1.75rem; height: 1.75rem; border: 2px solid var(--violet); border-radius: 50%; animation: call 2s ease-out infinite; }
+@keyframes call { to { transform: scale(2); opacity: 0; } }
+
+/* ---- The student's location, and the guardian's page ---- */
+
+.share.on { border-left: 6px solid var(--violet); }
+.share .more { padding-top: .5rem; }
+.dark { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; background: #000; border: 0; }
+.dark button { display: grid; place-content: center; gap: .25rem; width: 100%; height: 100%; background: none; border: 0; color: #6d7080; text-align: center; cursor: pointer; }
+
+.follow { display: grid; gap: 1.25rem; }
+.head > span { font-size: .9375rem; }
+
+@media (min-width: 58rem) {
+  .follow { grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .follow .map { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 1.25rem; height: calc(100dvh - 7rem); }
+  main > .follow { max-width: 84rem; }
+}
+
+.inbox { display: grid; gap: .875rem; justify-items: start; }
+.inbox article { max-width: 24rem; padding: .625rem .875rem; background: var(--white); border-radius: 2px 14px 14px 14px; overflow-wrap: anywhere; }
+.inbox small { color: var(--soft); }
 
 /* ---- The gate ---- */
 
@@ -355,6 +471,7 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; padding-right: 0; 
 .fan { position: relative; width: min(82%, 23rem); margin-left: 2.5%; padding: 2.5rem 0 1rem; }
 .fan .sheet { box-shadow: 0 1px 0 var(--rule), 0 14px 30px -18px rgb(27 31 75 / .55); }
 .fan .sheet:not(.slip) { position: absolute; inset: 2.5rem 0 1rem; transform-origin: 50% 105%; }
+.fan .blue { background: var(--blue); transform: rotate(12.5deg); }
 .fan .yellow { background: var(--yellow); transform: rotate(9deg); }
 .fan .green { background: var(--green); transform: rotate(5.5deg); }
 .fan .pink { background: var(--pink); transform: rotate(2deg); }
@@ -367,8 +484,12 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; padding-right: 0; 
 .fan .signed { grid-template-columns: minmax(0, 1fr) 9rem; }
 .fan .stamp { width: 9rem; }
 
-.copies, .facts { margin-top: 4.5rem; }
-.copies h2, .facts h2 { margin-bottom: 1rem; font-size: 1.75rem; }
+.copies, .journey, .facts { margin-top: 4.5rem; }
+.copies h2, .journey h2, .facts h2 { margin-bottom: 1rem; font-size: 1.75rem; }
+.journey p + p { margin-top: .75rem; }
+.demo li { --tall: 3.5rem; --from: 0; --to: 1; }
+.demo li:nth-child(2) { --tall: 3.9rem; }
+.demo li:nth-child(5) { --tall: 6.4rem; --to: .488; --part: .488; }
 .copies > div { display: grid; gap: 1rem; }
 .copies .slip > * + * { margin-top: .375rem; }
 .facts p + p { margin-top: .75rem; }
@@ -386,7 +507,8 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; padding-right: 0; 
   .fan .stamp { width: 11rem; }
   .code { grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1rem; }
   .code .pin b { font-size: 2.25rem; }
-  .copies > div { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+  .copies > div { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
+  .journey.two { grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 4rem; align-items: center; }
   .copies .slip { padding-bottom: 2.25rem; }
   .facts.two { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 4rem; }
 }
@@ -404,13 +526,15 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; padding-right: 0; 
 .stagetools a { display: inline-flex; align-items: center; }
 .stagehead:not(.open) .stagetools, .stagehead:not(.open, .new) .stagetext { display: none; }
 .stagehead :focus-visible { outline-color: var(--yellow); }
-.stagetabs { display: grid; grid-template-columns: repeat(4, auto); gap: .25rem; }
+.stagetools #play { padding: 0 1rem; background: #fff; color: var(--ink); text-decoration: none; }
+.stagetabs { display: grid; grid-template-columns: repeat(5, auto); gap: .25rem; }
 .stagetabs button { min-height: 2.75rem; padding: .25rem .375rem; border: 0; color: var(--ink); font-weight: 650; font-stretch: 82%; font-size: .9375rem; line-height: 1.1; opacity: .72; cursor: pointer; }
 .stagetabs button[aria-pressed='true'] { opacity: 1; box-shadow: inset 0 4px 0 var(--violet); }
 .stagetabs button:nth-child(1) { background: var(--white); }
 .stagetabs button:nth-child(2) { background: var(--pink); }
-.stagetabs button:nth-child(3) { background: var(--green); }
-.stagetabs button:nth-child(4) { background: var(--yellow); }
+.stagetabs button:nth-child(3) { background: var(--yellow); }
+.stagetabs button:nth-child(4) { background: var(--green); }
+.stagetabs button:nth-child(5) { background: var(--blue); }
 .stage { display: flex; flex: 1; min-height: 0; padding: 0; gap: .5rem; }
 .stage > * { max-width: none; margin: 0; }
 .stage > .none { padding: 1rem; color: #fff; }
@@ -425,8 +549,8 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; padding-right: 0; 
   .stagetext { font-size: .875rem; line-height: 1.35; }
   .clockbox span { position: static; width: auto; height: auto; clip-path: none; font-size: .875rem; }
   #tools, .stagetabs { display: none; }
-  .stage { padding: 0 .5rem .5rem; }
-  .stage iframe { display: block; min-width: 0; }
+  .stage { padding: 0 .5rem .5rem; overflow-x: auto; }
+  .stage iframe { display: block; flex: 1 0 21rem; width: 21rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -21,6 +21,7 @@ export class School extends DurableObject {
     super(ctx, env);
     this.c = null;                                  // the running C code
     this.changed = false;                           // true when C has saved a record
+    this.moved = new Set();                         // the trips that have a new place
     this.alarmAt = 0;
     this.sending = false;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
@@ -58,8 +59,13 @@ export class School extends DurableObject {
       write: (name, text) => {
         const file = this.textAt(name);
         sql.exec('INSERT OR REPLACE INTO files (name, text, saved) VALUES (?, ?, ?)', file, this.textAt(text), Date.now());
-        if (!PRIVATE_FILES.includes(file)) this.changed = true;
+        const trip = file.match(/^trail-(\d+)\.txt$/);
+        if (trip) this.moved.add(trip[1]);
+        else if (!PRIVATE_FILES.includes(file)) this.changed = true;
         return 1;
+      },
+      delete: (name) => {
+        sql.exec('DELETE FROM files WHERE name = ?', this.textAt(name));
       },
       random: (place, count) => {
         crypto.getRandomValues(new Uint8Array(this.c.memory.buffer, place, count));
@@ -97,17 +103,15 @@ export class School extends DurableObject {
 
   /* After every request: tell the open pages, plan the next check, send the messages. */
   afterwards() {
+    // A page hears only that something is new, never what it is. Then it asks for it.
     if (this.changed) {
-      this.changed = false;
-      for (const page of this.ctx.getWebSockets()) {
-        try {
-          page.send('changed');
-        } catch {
-          // This page has just been closed.
-        }
-      }
+      this.tellPages('changed');
       if (!this.practice) this.ctx.waitUntil(this.sendMessages());
+    } else if (this.moved.size > 0) {
+      this.tellPages(`moved ${[...this.moved].join(' ')}`);
     }
+    this.changed = false;
+    this.moved.clear();
 
     let when = this.c.nextTick() * 1000;
     if (this.practice) {
@@ -117,6 +121,16 @@ export class School extends DurableObject {
     if (when !== 0 && when !== this.alarmAt) {
       this.alarmAt = when;
       this.ctx.storage.setAlarm(Math.max(when, Date.now() + 1000));
+    }
+  }
+
+  tellPages(news) {
+    for (const page of this.ctx.getWebSockets()) {
+      try {
+        page.send(news);
+      } catch {
+        // This page has just been closed.
+      }
     }
   }
 
@@ -161,12 +175,13 @@ export class School extends DurableObject {
   }
 
   /* An open page listens here, so it hears about every change at once. */
-  fetch() {
+  fetch(request) {
     const listeners = this.ctx.getWebSockets();
     if (listeners.length >= MOST_LISTENERS) listeners[0].close(1000, 'busy');
     const [page, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
-    return new Response(null, { status: 101, webSocket: page });
+    const headers = request.headers.has('Sec-WebSocket-Protocol') ? { 'Sec-WebSocket-Protocol': 'exeat' } : {};
+    return new Response(null, { status: 101, webSocket: page, headers });
   }
 
   webSocketClose(page) {
@@ -298,13 +313,17 @@ async function ask(request, env) {
   const action = form.get('action');
   const copy = form.get('copy');
 
-  // These three are filled in here, so a page can never choose them.
-  for (const name of ['token', 'from', 'keyOk', 'copy']) form.delete(name);
+  // These are filled in here, so a page can never choose them.
+  for (const name of ['token', 'from', 'keyOk', 'copy', 'page']) form.delete(name);
+  const guardianPage = `${new URL(request.url).origin}/track`;
 
   if (copy !== null) {
     if (!isCopy(copy)) return answerJson(404, 'There is no such practice copy.');
+    form.set('page', `${guardianPage}?copy=${copy}`);
     return send(await findSchool(env, copy).ask(form.toString(), true));
   }
+
+  form.set('page', guardianPage);
 
   form.set('token', readCookie(request));
   if (action === 'login' || action === 'setup') {
@@ -334,12 +353,14 @@ function send(answer) {
   return new Response(answer.body, { status: answer.status, headers });
 }
 
+/* Lets a page listen: somebody who is logged in, a practice copy, or a guardian with a key. */
 async function listen(request, url, env) {
   if (request.headers.get('Upgrade') !== 'websocket') return answerJson(426, 'This address is for open pages.');
   const copy = url.searchParams.get('copy');
   if (copy !== null && !isCopy(copy)) return answerJson(404, 'There is no such practice copy.');
   const school = findSchool(env, copy);
-  const hello = copy === null ? `action=hello&token=${readCookie(request)}` : 'action=people';
+  const key = request.headers.get('Sec-WebSocket-Protocol')?.match(/^exeat, ([\w-]{22})$/)?.[1];
+  const hello = copy !== null ? 'action=people' : key ? `action=track&key=${key}` : `action=hello&token=${readCookie(request)}`;
   const { status } = await school.ask(hello, copy !== null);
   return status === 200 ? school.fetch(request) : answerJson(status, 'Log in first.');
 }

@@ -7,6 +7,7 @@
 #include "input.h"
 #include "lists.h"
 #include "menus.h"
+#include "roadmap.h"
 #include "screen.h"
 #include "../core/answers.h"
 #include "../core/dates.h"
@@ -61,6 +62,7 @@ static void applyScreen(Records *r, const Student *me)
 
     printf("\n");
     readRequired("Destination: ", wanted.destination, sizeof wanted.destination);
+    readTown(wanted.town);
     readRequired("Reason:      ", wanted.reason, sizeof wanted.reason);
     printf("\nType dates like this: 08/01/2027 18:00\n");
     do
@@ -152,8 +154,8 @@ void studentMenu(Records *r, int position)
 {
     const Student *me = &r->students[position];
     const char *options[] = {
-        "Apply for an exeat", "My exeats", "My pass (PIN and QR code)", "Ask for more time",
-        "Cancel a request", "Change my password"
+        "Apply for an exeat", "My exeats", "My pass (PIN and QR code)", "My road map, and where I am",
+        "Ask for more time", "Cancel a request", "Change my password"
     };
     char title[120];
     int  choice;
@@ -162,7 +164,7 @@ void studentMenu(Records *r, int position)
     do
     {
         updateStatuses(r, timeNow());
-        choice = showMenu(title, options, 6, "Log out");
+        choice = showMenu(title, options, 7, "Log out");
         switch (choice)
         {
             case 1: applyScreen(r, me);    break;
@@ -172,9 +174,10 @@ void studentMenu(Records *r, int position)
                 waitForEnter();
                 break;
             case 3: passScreen(r, me);     break;
-            case 4: moreTimeScreen(r, me); break;
-            case 5: cancelScreen(r, me);   break;
-            case 6: newPassword(r, ROLE_STUDENT, position); break;
+            case 4: myRoadScreen(r, findOpen(r, me), me); break;
+            case 5: moreTimeScreen(r, me); break;
+            case 6: cancelScreen(r, me);   break;
+            case 7: newPassword(r, ROLE_STUDENT, position); break;
         }
     } while (choice != 0);
 }

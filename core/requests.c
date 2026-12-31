@@ -12,6 +12,7 @@
 #include "rules.h"
 #include "storage.h"
 #include "text.h"
+#include "towns.h"
 
 /* Returns the next free request number. */
 static int nextId(const Records *r)
@@ -29,18 +30,6 @@ static int nextId(const Records *r)
     return highest + 1;
 }
 
-/* Finds one of the student's own exeats. Returns NULL if it belongs to somebody else. */
-static Exeat *myExeat(Records *r, const Student *s, int id)
-{
-    int i = findExeat(r, id);
-
-    if (i == -1 || strcmp(r->exeats[i].matric, s->matric) != 0)
-    {
-        return NULL;
-    }
-    return &r->exeats[i];
-}
-
 /*
  * Sends a request. Nothing is saved unless every rule is met.
  * It puts the number of the new request in *id.
@@ -54,6 +43,10 @@ int applyForExeat(Records *r, const Student *s, const Exeat *wanted, time_t now,
         wanted->type < DAY || wanted->type > EMERGENCY)
     {
         return MISSING;
+    }
+    if (findTown(wanted->town) == NULL)
+    {
+        return NO_TOWN;
     }
     answer = checkEligibility(r, s, wanted, now);
     if (answer != ALLOWED)
@@ -77,6 +70,7 @@ int applyForExeat(Records *r, const Student *s, const Exeat *wanted, time_t now,
     strcpy(e->matric, s->matric);
     strcpy(e->destination, wanted->destination);
     strcpy(e->reason, wanted->reason);
+    strcpy(e->town, findTown(wanted->town)->name);
     r->exeatCount++;
     return saveExeats(r) ? ALLOWED : NOT_SAVED;
 }
@@ -84,7 +78,7 @@ int applyForExeat(Records *r, const Student *s, const Exeat *wanted, time_t now,
 /* Cancels a request, or a pass that has not been used. */
 int cancelExeat(Records *r, const Student *s, int id, time_t now)
 {
-    Exeat *e = myExeat(r, s, id);
+    Exeat *e = findOwnExeat(r, s, id);
     char   message[MESSAGE_SIZE];
     int    wasApproved;
 
@@ -111,7 +105,7 @@ int cancelExeat(Records *r, const Student *s, int id, time_t now)
 /* Asks for a later return time while the student is out. Staff decide on it. */
 int askForMoreTime(Records *r, const Student *s, int id, time_t until, const char *why, time_t now)
 {
-    Exeat *e = myExeat(r, s, id);
+    Exeat *e = findOwnExeat(r, s, id);
 
     if (e == NULL || (e->status != ST_OUT && e->status != ST_OVERDUE))
     {

@@ -3,7 +3,7 @@
  * The page for security at the main gate: scan the QR code or type the PIN, check the
  * ID card, then let the student out or in. This is the yellow copy.
  */
-import { ask, clockTime, dayName, field, h, keep, lines, lock, now, say, serial, stamp, when } from './ui.js';
+import { ask, clockTime, dayName, field, goingTo, h, keep, lines, lock, now, say, serial, stamp, when } from './ui.js';
 
 export function gatePage(place, refresh, hold) {
   const desk = h('div', { class: 'column' });
@@ -169,10 +169,11 @@ export function gatePage(place, refresh, hold) {
       h('p', { class: 'who' }, e.name),
       h('p', { class: 'id' }, `${e.matric}, ${e.hall}`),
       lines(
-        ['Exeat', `${e.type}, to ${e.destination}`],
+        ['Exeat', `${e.type}, to ${goingTo(e)}`],
         can === 'in' ? ['Left', when(e.exitTime)] : ['Leaves', when(e.leaveAt)],
         ['Back by', when(e.returnBy), e.late ? 'late' : ''],
-        e.late ? ['Late by', e.late, 'late'] : null),
+        e.late ? ['Late by', e.late, 'late'] : null,
+        can === 'out' ? ['Location', e.sharing ? 'Shared on this trip' : 'Not shared. Ask the student to press “Share my location”.'] : null),
       message ? h('p', { class: 'big' }, message) : null,
       advice,
       buttons));

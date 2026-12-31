@@ -21,11 +21,12 @@ typedef struct {
     char *text;
 } File;
 
-static File files[10];
+static File files[400];
 static int  fileCount = 0;
 
 int  hostRead(const char *name, char *out, int size);
 int  hostWrite(const char *name, const char *text);
+void hostDelete(const char *name);
 void hostRandom(unsigned char *out, int count);
 
 static File *findFile(const char *name)
@@ -69,6 +70,18 @@ int hostWrite(const char *name, const char *text)
     file->text = malloc(strlen(text) + 1);
     strcpy(file->text, text);
     return 1;
+}
+
+void hostDelete(const char *name)
+{
+    File *file = findFile(name);
+
+    if (file != NULL)
+    {
+        free(file->text);
+        fileCount--;
+        *file = files[fileCount];           /* the last file takes its place */
+    }
 }
 
 void hostRandom(unsigned char *out, int count)
@@ -182,7 +195,7 @@ static void testPractice(void)
         ask("action=clock&hours=1");
     }
 
-    snprintf(form, sizeof form, "action=apply&type=Day&destination=Osogbo+town&reason=Buy+%%22C%%22+textbooks&leave=%s&back=%s",
+    snprintf(form, sizeof form, "action=apply&type=Day&destination=Osogbo+town&town=Osogbo&reason=Buy+%%22C%%22+textbooks&leave=%s&back=%s",
              day(0, "09%3A00"), day(0, "17%3A00"));
     check("a student cannot be a warden", askAs(STUDENT, "action=approve&id=8") == 403);
     check("the request is sent", askAs(STUDENT, form) == 200 && isDone());
@@ -191,9 +204,9 @@ static void testPractice(void)
     check("quotes survive", askAs(STUDENT, "action=home") == 200 && says("Buy \\\"C\\\" textbooks"));
     check("no PIN before approval", !says("\"pin\""));
 
-    check("the wrong warden cannot approve", askAs("W01", "action=approve&id=10") == 200 && !isDone());
-    check("the warden sees it", askAs(WARDEN, "action=home") == 200 && says("\"waiting\":[{\"id\":10"));
-    check("the warden approves", askAs(WARDEN, "action=approve&id=10") == 200 && isDone());
+    check("the wrong warden cannot approve", askAs("W01", "action=approve&id=13") == 200 && !isDone());
+    check("the warden sees it", askAs(WARDEN, "action=home") == 200 && says("\"waiting\":[{\"id\":13"));
+    check("the warden approves", askAs(WARDEN, "action=approve&id=13") == 200 && isDone());
     check("the warden never sees the PIN", askAs(WARDEN, "action=home") == 200 && !says("\"pin\""));
     askAs(STUDENT, "action=home");
     findPin(pin);
@@ -205,18 +218,18 @@ static void testPractice(void)
     check("a student cannot use the gate", askAs(STUDENT, form) == 403);
     check("the gate finds the pass", askAs(GATE, form) == 200 && says("\"can\":\"out\"") && says("Aisha Bello"));
     check("the gate does not see the guardian", !says("Mrs Bello"));
-    check("the exit is recorded", askAs(GATE, "action=out&id=10") == 200 && isDone());
-    check("not twice", askAs(GATE, "action=out&id=10") == 200 && !isDone());
+    check("the exit is recorded", askAs(GATE, "action=out&id=13") == 200 && isDone());
+    check("not twice", askAs(GATE, "action=out&id=13") == 200 && !isDone());
     check("the PIN now lets the student in", askAs(GATE, form) == 200 && says("\"can\":\"in\""));
 
-    snprintf(form, sizeof form, "action=more&id=10&back=%s&why=Traffic", day(0, "19%3A00"));
+    snprintf(form, sizeof form, "action=more&id=13&back=%s&why=Traffic", day(0, "19%3A00"));
     check("the student asks for more time", askAs(STUDENT, form) == 200 && isDone());
-    check("the warden sees that", askAs(WARDEN, "action=home") == 200 && says("\"more\":[{\"id\":10"));
-    check("the warden agrees", askAs(WARDEN, "action=decidemore&id=10&agreed=1") == 200 && isDone());
+    check("the warden sees that", askAs(WARDEN, "action=home") == 200 && says("\"more\":[{\"id\":13"));
+    check("the warden agrees", askAs(WARDEN, "action=decidemore&id=13&agreed=1") == 200 && isDone());
 
     ask("action=clock&hours=24");
     check("the student becomes overdue without help", askAs(STUDENT, "action=home") == 200 && says("\"status\":\"Overdue\""));
-    check("the return is recorded as late", askAs(GATE, "action=in&id=10") == 200 && isDone() && says("late. The student is now on hold"));
+    check("the return is recorded as late", askAs(GATE, "action=in&id=13") == 200 && isDone() && says("late. The student is now on hold"));
     snprintf(form, sizeof form, "action=look&pin=%s", pin);
     check("the PIN is dead", askAs(GATE, form) == 200 && !isDone());
     check("the gate shows the movement", askAs(GATE, "action=home") == 200 && says("\"late\":true"));
@@ -235,6 +248,114 @@ static void testPractice(void)
         /* keep going until the clock refuses */
     }
     check("the clock has a limit", says("cannot go further"));
+}
+
+/* ---- The map ---- */
+
+/* Copies the text that follows a mark in the last answer, up to a quotation mark. */
+static void findText(const char *mark, char *out, int size)
+{
+    const char *place = strstr(outputPlace(), mark);
+    int i = 0;
+
+    if (place != NULL)
+    {
+        place += strlen(mark);
+        while (place[i] != '\0' && place[i] != '"' && place[i] != ' ' && i < size - 1)
+        {
+            out[i] = place[i];
+            i++;
+        }
+    }
+    out[i] = '\0';
+}
+
+static void testMap(void)
+{
+    char form[400];
+    char key[40];
+    int  steps;
+
+    removeFiles();
+    startWebsite(1);
+    check("anybody may see the towns", ask("action=towns") == 200 && says("{\"name\":\"Ilorin\",\"state\":\"Kwara\",\"km\":117"));
+    check("and the roads", ask("action=road&town=Ilorin") == 200 && says("\"points\":[[7.744,4.5455],[") && says("{\"name\":\"Offa\",\"at\":"));
+    check("an unknown town has no road", ask("action=road&town=Atlantis") == 200 && !isDone());
+
+    check("Student Affairs sees everybody who is out", askAs(AFFAIRS, "action=journeys") == 200 &&
+          says("Ibrahim Lawal") && says("Halima Garba") && says("Fatima Idris") && says("Emeka Nwosu") && says("Kunle Adebisi"));
+    check("and where they are", says("\"title\":\"In Ilorin\"") && says("\"place\":\"between Ibadan and Sagamu\"") && says("\"title\":\"On the way to Akure\""));
+    check("a warden does not see the map", askAs(WARDEN, "action=journeys") == 403 && askAs(WARDEN, "action=journey&id=7") == 403);
+    check("nor does the gate", askAs(GATE, "action=journeys") == 403);
+    check("nor does a student", askAs(STUDENT, "action=journeys") == 403 && askAs(STUDENT, "action=journey&id=7") == 403);
+    check("nor does a stranger", ask("action=journeys") == 401 && ask("action=journey&id=7") == 401);
+    check("one trip has its road map", askAs(AFFAIRS, "action=journey&id=7") == 200 && says("\"stops\":[{\"name\":\"Fountain University\"") &&
+          says("\"thereKnown\":\"passed\"") && says("\"backKnown\":\"latest\"") && says("\"trail\":[["));
+
+    while ((timeNow() + 3600) % 86400 / 3600 != 7)
+    {
+        ask("action=clock&hours=1");
+    }
+    snprintf(form, sizeof form, "action=apply&type=Day&destination=My+uncle&town=ilesa&reason=Visit&leave=%s&back=%s",
+             day(0, "08%3A00"), day(0, "18%3A00"));
+    check("the request is sent", askAs(STUDENT, form) == 200 && isDone());
+    check("a request without a town is not", askAs("MCB/23/0045", "action=apply&type=Day&destination=Ede&reason=Visit&leave=01/01/2030+10:00&back=01/01/2030+12:00") == 200 &&
+          says("nearest town"));
+    askAs(WARDEN, "action=approve&id=13");
+    check("the pass shows the plan", askAs(STUDENT, "action=home") == 200 && says("\"stage\":\"Planned\"") && says("\"sharing\":0") && says("\"thereKnown\":\"expected\""));
+    check("the trip cannot be played yet", ask("action=travel&matric=CSC/24/0101") == 200 && says("still at school"));
+    ask("action=clock&hours=1");
+    askAs(AFFAIRS, "action=messages");
+    check("the gate lets her out", askAs(GATE, "action=out&id=13&page=https%3A%2F%2Fexample.com%2Ftrack%3Fcopy%3Dabc") == 200 && isDone());
+    check("the location is still off", ask("action=travel&matric=CSC/24/0101") == 200 && says("Share my location"));
+    check("she shares it", askAs(STUDENT, "action=share&id=13&on=2") == 200 && isDone());
+    askAs(GATE, "action=look&matric=CSC/24/0101");
+    check("the gate sees that it is on, and nothing more", says("\"sharing\":true") && !says("journey"));
+    askAs(WARDEN, "action=home");
+    check("the warden sees nothing about it", !says("journey") && !says("sharing"));
+
+    check("the guardian has the address", ask("action=inbox&matric=CSC/24/0101") == 200 && says("Follow the trip: https://example.com/track?copy=abc#"));
+    findText("track?copy=abc#", key, sizeof key);
+    snprintf(form, sizeof form, "action=track&key=%s", key);
+    check("the key opens the trip without a login", strlen(key) == 22 && ask(form) == 200 && says("Aisha Bello") && says("\"town\":\"Ilesa\""));
+    check("it shows no PIN and no numbers", !says("\"pin\"") && !says("CSC/24/0101") && !says("0800") && !says("Visit"));
+    check("another key does not", ask("action=track&key=AAAAAAAAAAAAAAAAAAAAAA") == 404 && !says("Aisha"));
+
+    for (steps = 0; steps < 100 && !says("\"stage\":\"There\""); steps++)
+    {
+        ask("action=travel&matric=CSC/24/0101");
+    }
+    check("the made-up phone reaches the town", steps > 3 && steps < 10);
+    ask("action=inbox&matric=CSC/24/0101");
+    check("and the guardian is told", says("Aisha Bello arrived in Ilesa"));
+    for (steps = 0; steps < 100 && !says("\"atGate\":true"); steps++)
+    {
+        ask("action=travel&matric=CSC/24/0101");
+    }
+    check("then it comes back to the gate", steps > 5 && steps < 15);
+    check("in time", askAs(GATE, "action=in&id=13") == 200 && says("Return recorded.") && !says("late"));
+    check("the guardian sees the return", ask(form) == 200 && says("\"title\":\"Back at school\""));
+    ask("action=clock&hours=24");
+    check("one day later the page is closed", ask(form) == 404);
+
+    /* A real phone in a practice copy */
+    snprintf(form, sizeof form, "action=apply&type=Day&destination=Market&town=Osogbo&reason=Food&leave=%s&back=%s",
+             day(0, "10%3A00"), day(0, "18%3A00"));
+    askAs(STUDENT, form);
+    askAs(WARDEN, "action=approve&id=14");
+    askAs(STUDENT, "action=share&id=14&on=1");
+    askAs(GATE, "action=out&id=14");
+    check("a phone sends where it is", askAs(STUDENT, "action=where&id=14&places=7.75,4.55,20,95;7.7601,4.5502,15,5") == 200 && isDone());
+    check("the map shows it", askAs(AFFAIRS, "action=journey&id=14") == 200 && says("\"lat\":7.7601") && says("\"heard\":true"));
+    check("a phone that is lost gets an answer", askAs(STUDENT, "action=where&id=14&places=6.5,3.3,25000,5") == 200 && says("does not know its place"));
+    check("nonsense is not a place", askAs(STUDENT, "action=where&id=14&places=nan,nan,1,1;x;;999,1,1,1") == 200 && !isDone());
+    check("the student can say it by hand", askAs(STUDENT, "action=checkin&id=14&stop=Osogbo") == 200 && isDone());
+    check("and the map says so", askAs(AFFAIRS, "action=journeys") == 200 && says("\"byHand\":true"));
+    check("somebody else cannot", askAs("MCB/23/0045", "action=where&id=14&places=7.75,4.55,20,5") == 200 && !isDone());
+    check("the student can stop", askAs(STUDENT, "action=share&id=14&on=0") == 200 && isDone() &&
+          askAs(STUDENT, "action=where&id=14&places=7.75,4.55,20,5") == 200 && says("switched off"));
+    check("the files of the trips are there", findFile("trail-14.txt") != NULL);
+    check("start again removes them", ask("action=again") == 200 && findFile("trail-14.txt") == NULL && findFile("trail-6.txt") != NULL);
 }
 
 /* ---- The real website ---- */
@@ -315,14 +436,17 @@ static void testNonsense(void)
 {
     const char *names[] = { "action", "id", "pin", "matric", "type", "destination", "reason", "leave", "back",
                             "why", "name", "hall", "guardian", "phone", "email", "password", "role", "start",
-                            "end", "hours", "link", "agreed", "place", "old", "new", "token", "as" };
+                            "end", "hours", "link", "agreed", "place", "old", "new", "token", "as", "town",
+                            "on", "places", "stop", "key", "page" };
     const char *values[] = { "home", "apply", "check", "cancel", "more", "approve", "refuse", "decidemore", "look",
                              "out", "in", "students", "staff", "messages", "history", "report", "addstudent",
                              "editstudent", "removestudent", "addstaff", "removestaff", "resetpassword",
-                             "addclosed", "removeclosed", "people", "clock", "qr", "CSC/24/0101", "W02", "SA01",
+                             "addclosed", "removeclosed", "people", "clock", "qr", "towns", "road", "track", "share",
+                             "where", "checkin", "journeys", "journey", "travel", "inbox", "CSC/24/0101", "W02", "SA01",
                              "SEC01", "Day", "Home", "Emergency", "1", "9", "-5", "99999999999", "%", "%zz", "%00",
                              "%E1%BB", "|||", "08/01/2027+10:00", "31/12/2026+23:59", "01/01/2027+00:00", "Warden",
-                             "Hall+2", "08000000101", "a@b.c", "longenough", "%22%5C%0A%01" };
+                             "Hall+2", "08000000101", "a@b.c", "longenough", "%22%5C%0A%01", "Ilorin", "Osogbo",
+                             "7.8,4.6,10,60", "1e308,-1e308,0,0;;;,", "nan,inf,nan,nan" };
     static char form[16000];
     int used, i, j, k;
     int wrong = 0;
@@ -332,10 +456,10 @@ static void testNonsense(void)
     srand(7);
     for (i = 0; i < 20000; i++)
     {
-        used = snprintf(form, sizeof form, "as=%s", values[27 + rand() % 4]);
+        used = snprintf(form, sizeof form, "as=%s", values[37 + rand() % 4]);
         for (j = rand() % 9; j >= 0; j--)
         {
-            used += snprintf(form + used, sizeof form - (size_t)used, "&%s=%s", names[rand() % 27], values[rand() % 52]);
+            used += snprintf(form + used, sizeof form - (size_t)used, "&%s=%s", names[rand() % 33], values[rand() % 67]);
             if (rand() % 40 == 0)
             {
                 for (k = rand() % 900; k > 0; k--)
@@ -346,7 +470,7 @@ static void testNonsense(void)
             }
         }
         /* Most of these should reach a real action. */
-        used += snprintf(form + used, sizeof form - (size_t)used, "&action=%s", values[rand() % 27]);
+        used += snprintf(form + used, sizeof form - (size_t)used, "&action=%s", values[rand() % 37]);
         wrong += ask(form) == 500;
     }
     check("20,000 strange requests are answered", wrong == 0 && ask("action=people") == 200);
@@ -356,6 +480,7 @@ static void testNonsense(void)
 int main(void)
 {
     testPractice();
+    testMap();
     testRealWebsite();
     testNonsense();
     removeFiles();

@@ -11,6 +11,8 @@
 #include "storage.h"
 #include "text.h"
 
+static char followPage[120] = "";   /* only the website has such a page */
+
 /* Puts one message in the outbox for a student's guardian. */
 void sendNotice(Records *r, const Student *s, const char *message, time_t now)
 {
@@ -39,6 +41,23 @@ void sendNotice(Records *r, const Student *s, const char *message, time_t now)
     n->delivery = DL_SAVED;
     r->noticeCount++;
     saveNotices(r);
+}
+
+/* Remembers the address of the page where a guardian can follow a trip. */
+void setFollowPage(const char *address)
+{
+    copyText(followPage, sizeof followPage, address);
+}
+
+/* Adds the guardian's private address to a message. Without a website there is none. */
+void addFollowLink(char *message, int size, const char *key)
+{
+    int used = (int)strlen(message);
+
+    if (followPage[0] != '\0')
+    {
+        snprintf(message + used, (size_t)(size - used), " Follow the trip: %s#%s", followPage, key);
+    }
 }
 
 /* Records whether a message was really sent. */

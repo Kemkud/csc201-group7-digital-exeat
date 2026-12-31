@@ -16,6 +16,9 @@ typedef struct {
     time_t         now;
 } Request;
 
+int reply(int answer, const char *done);
+int refuse(int code, const char *message);
+
 int showHome(Request *q);
 int showStudents(Request *q);
 int showStaff(Request *q);
@@ -23,6 +26,7 @@ int showMessages(Request *q);
 int showHistory(Request *q);
 int showPass(Request *q, const Exeat *e, const char *can, const char *message);
 int showPeople(Request *q);
+int showInbox(Request *q);
 void putQr(const char *name, const char *text);
 
 #endif

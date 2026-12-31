@@ -11,6 +11,7 @@ int findStudent(const Records *r, const char *matric);
 int findStaff(const Records *r, const char *id);
 int findExeat(const Records *r, int id);
 int hallHasWarden(const Records *r, const char *hall);
+Exeat *findOwnExeat(Records *r, const Student *s, int id);
 
 int validId(const char *id);
 int validPhone(const char *phone);

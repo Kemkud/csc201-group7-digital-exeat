@@ -1,9 +1,13 @@
 /*
  * student.js
- * The student's page: the pass with its QR code, or the form to ask for one.
+ * The student's page: the pass with its QR code, or the form to ask for one. While the
+ * student is out, it also shares the location and shows the road map.
  * This is the white copy, the original that the student fills in.
  */
-import { ask, clockTime, dateValue, field, forC, h, keep, lengthOf, lines, lock, now, qrCode, say, serial, stamp, sure, until, when, whenIn } from './ui.js';
+import { ask, clockTime, copy, dateValue, field, forC, goingTo, h, keep, lengthOf, lines, lock, now, qrCode, say, serial, stamp, sure, until, when, whenIn } from './ui.js';
+import { calmly } from './live.js';
+import { facts, roadMap, whereabouts } from './roadmap.js';
+import { askPermission, follow, state as phone } from './sharing.js';
 
 const OPEN = ['Pending', 'Approved', 'Out', 'Overdue'];
 
@@ -13,17 +17,26 @@ const about = {
   Emergency: 'For something that cannot wait.',
 };
 
+/* Other names for towns that students may write */
+const nicknames = { lagos: 'Lagos Mainland', ife: 'Ile-Ife', benin: 'Benin City', ekiti: 'Ado-Ekiti', ijebu: 'Ijebu-Ode', shagamu: 'Sagamu', ogbomosho: 'Ogbomoso', ilesha: 'Ilesa', oshogbo: 'Osogbo' };
+let towns = null;                                   // the list of towns, once it has been asked for
+
 export function studentPage(place, refresh) {
   const top = h('div', { class: 'top-notes' });
   const main = h('div', { class: 'column' });
+  const share = h('div');                           // the part about sharing the location
+  const road = h('div');                            // the road map of the open exeat
+  const travel = h('div', { class: 'column travel' }, road);
   const past = h('div', { class: 'stubs' });
   const pastTitle = h('h2', {}, 'Earlier exeats');
   const draft = {};                                 // what is typed in the form so far
   let lastStatus = null;                            // to see when the answer has just changed
+  let mine = 0;                                     // the number of the open exeat
+  const refreshCalmly = calmly(refresh, copy === null ? 15000 : 1000);
 
   place.append(h('div', { class: 'two' },
     h('div', {}, top, main),
-    h('section', { class: 'past' }, pastTitle, past)));
+    h('div', {}, travel, h('section', { class: 'past' }, pastTitle, past))));
 
   /* ---- The pass ---- */
 
@@ -40,7 +53,7 @@ export function studentPage(place, refresh) {
       h('p', { class: 'who' }, data.me.name),
       h('p', { class: 'id' }, `${data.me.id}, ${data.me.hall}`),
       lines(
-        ['To', e.destination],
+        ['To', goingTo(e)],
         ['For', e.reason],
         ['Leaves', when(e.leaveAt)],
         ['Back by', [when(e.returnBy), e.status === 'Out' ? h('small', {}, until(e.returnBy)) : null], e.status === 'Overdue' ? 'late' : ''],
@@ -117,7 +130,106 @@ export function studentPage(place, refresh) {
     return answer.ok;
   }
 
+  /* ---- Sharing the location ---- */
+
+  const isPractice = copy !== null;
+
+  /* The student decides. Without this, the map shows only what the gate knows. */
+  function sharePart(e) {
+    const isOut = e.status !== 'Approved';
+    const start = async (event, on) => lock(event.currentTarget, async () => {
+      const problem = on === 1 ? await askPermission() : '';
+      if (problem) say(problem, true);
+      else await send('share', { id: e.id, on });
+    });
+    const usePhone = h('button', { class: 'link', onclick: (event) => start(event, 1) }, 'Use this phone’s real location instead');
+
+    if (!e.sharing) {
+      return h('section', { class: 'slip share' },
+        h('h3', {}, isOut ? 'Nobody knows where you are' : 'Share your location on this trip'),
+        h('p', {}, `${e.guardian} and Student Affairs will see where you are from the gate until you are back. Nobody else can. It is deleted a week after your return.`),
+        h('div', { class: 'buttons' }, h('button', { class: 'button', onclick: (event) => start(event, isPractice ? 2 : 1) }, 'Share my location')),
+        isPractice ? h('p', { class: 'note' }, 'In this practice copy a made-up phone does the travelling.') : null,
+        isPractice ? usePhone : null,
+        isOut ? byHand(e) : null);
+    }
+    const title = isOut ? 'You are sharing your location' : 'Your location is ready to share';
+    const text = !isOut ? 'It starts when the gate lets you out.'
+      : e.sharing === 2 ? `A made-up phone makes this trip. ${e.guardian} and Student Affairs can see it.`
+        : `${e.guardian} and Student Affairs can see where you are. Keep this page open and the screen on. When the phone is locked, nothing is sent.`;
+    return h('section', { class: 'slip share on' },
+      h('h3', {}, title),
+      h('p', {}, text),
+      e.problem ? h('p', { class: 'warning' }, e.problem) : null,
+      h('div', { class: 'buttons' },
+        isOut && e.sharing === 1 ? h('button', { class: 'button', onclick: darkScreen }, 'Dark screen') : null,
+        h('button', { class: 'button plain', onclick: (event) => start(event, 0) }, 'Stop sharing')),
+      e.sharing === 2 ? usePhone : null,
+      e.problem ? byHand(e) : null);
+  }
+
+  /* For a phone that cannot find its place, or a student who does not want to share all the time */
+  function byHand(e) {
+    const stop = h('select', { required: true }, h('option', { value: '' }, 'Choose a place'), e.stops.map((name) => h('option', { value: name }, name)));
+    return h('form', {
+      class: 'more',
+      onsubmit: (event) => {
+        event.preventDefault();
+        lock(event.submitter, () => send('checkin', { id: e.id, stop: stop.value }));
+      },
+    }, field('Or say it by hand: I am in or near', stop), h('button', { class: 'button plain' }, 'Send'));
+  }
+
+  /* A black screen uses less of the battery on the way. */
+  function darkScreen() {
+    const box = h('dialog', { class: 'dark', 'aria-label': 'Dark screen' },
+      h('button', { onclick: () => box.close() }, h('b', {}, 'Sharing your location'), h('span', {}, 'Tap to go back to your pass')));
+    box.addEventListener('close', () => {
+      box.remove();
+      if (document.fullscreenElement) document.exitFullscreen();
+    });
+    document.body.append(box);
+    box.showModal();
+    box.requestFullscreen?.().catch(() => {});
+  }
+
+  function roadPart(trip) {
+    return h('section', { class: 'slip' },
+      h('header', {}, h('h2', {}, 'Your road map')),
+      trip.status === 'Approved' ? null : whereabouts(trip),
+      trip.status === 'Approved' ? null : facts(trip),
+      trip.journey.tooLate && trip.status === 'Out' ? h('p', { class: 'warning' }, `The way back takes about ${lengthOf(trip.journey.wayBack)}, so you will be late. Ask for more time on your pass.`) : null,
+      roadMap(trip));
+  }
+
+  /* Shows both parts, and starts or stops the phone. */
+  function showRoad(open, me, guardian) {
+    const isTrip = Boolean(open?.journey);
+    const { status, sharing, journey, id } = open ?? {};
+    follow(open, () => showRoad(open, me, guardian));
+    if (sharing) travel.prepend(share);             // before that it stands above the pass, so nobody misses it
+    else top.after(share);
+    keep(share, isTrip ? [{ id, status, sharing, guardian, problem: phone.problem, stops: journey.stops.map((stop) => stop.name) }] : [], sharePart);
+    keep(road, isTrip ? [{ ...open, name: me.name, qr: '', pin: '' }] : [], roadPart);
+  }
+
   /* ---- The form ---- */
+
+  /* Finds the town in what the student has written, so it need not be chosen by hand. */
+  function guessTown(text) {
+    const plain = (words) => ` ${words.toLowerCase().replace(/[^a-z]+/g, ' ').trim()} `;
+    const found = towns?.find((town) => plain(text).includes(plain(town.name)));
+    const nickname = plain(text).trim().split(' ').find((word) => nicknames[word]);
+    return found?.name ?? nicknames[nickname] ?? '';
+  }
+
+  /* The list of towns, the ones in Osun first */
+  function fillTowns(select) {
+    const states = [...new Set(towns.map((town) => town.state))].sort((a, b) => (b === 'Osun') - (a === 'Osun') || a.localeCompare(b));
+    select.append(...states.map((state) => h('optgroup', { label: state },
+      towns.filter((town) => town.state === state).sort((a, b) => a.name.localeCompare(b.name)).map((town) => h('option', { value: town.name }, town.name)))));
+    select.value = draft.town;
+  }
 
   function application(data) {
     if (!draft.type) {
@@ -125,7 +237,7 @@ export function studentPage(place, refresh) {
       const isLate = Number(clockTime(start).slice(0, 2)) >= 18 || dateValue(start) !== dateValue(now());
       Object.assign(draft, {
         type: data.types.find((type) => !type.why)?.name ?? 'Day',
-        destination: '', reason: '',
+        destination: '', town: '', isChosen: false, reason: '', isTimed: false,
         date: dateValue(isLate ? now() + 86400 : now()),
         time: isLate ? '10:00' : clockTime(start),
         backDate: '', backTime: isLate ? '18:00' : clockTime(Math.max(start + 7200, 0)),
@@ -142,12 +254,61 @@ export function studentPage(place, refresh) {
       ...attributes, name, value: draft[name], required: true,
       oninput: (event) => {
         draft[name] = event.target.value;
+        if (name === 'backTime') draft.isTimed = true;
+        if (name === 'time') suggestBack();
         if (attributes.type !== 'text') check();
       },
     });
 
+    /* The town: found in the destination, or chosen by hand */
+    const howFar = h('small');
+    const town = h('select', {
+      required: true,
+      onchange: () => {
+        Object.assign(draft, { town: town.value, isChosen: true });
+        townChanged();
+      },
+    }, h('option', { value: '' }, 'Choose a town'));
+    const destination = input('destination', { type: 'text', maxlength: 50, autocomplete: 'off' });
+    destination.addEventListener('input', () => {
+      if (draft.isChosen || towns === null) return;
+      town.value = guessTown(draft.destination);
+      if (town.value === draft.town) return;
+      draft.town = town.value;
+      townChanged();
+    });
+
+    const chosenTown = () => towns?.find((one) => one.name === draft.town);
+
+    function townChanged() {
+      const found = chosenTown();
+      howFar.textContent = found ? `${Math.round(found.km)} km from school, about ${lengthOf(found.time)} by bus.` : 'Your road map is made from this.';
+      suggestBack();
+      check();
+    }
+
+    /* Suggests when to be back on the same day: the road there and back, and an hour in the town. */
+    function suggestBack() {
+      if (draft.type !== 'Day' || draft.isTimed || !draft.time) return;
+      const [hours, minutes] = draft.time.split(':').map(Number);
+      const needed = Math.max(120, (chosenTown()?.time ?? 0) / 30 + 60);
+      const back = Math.min(Math.ceil((hours * 60 + minutes + needed) / 30), 47);        // in half hours, before midnight
+      draft.backTime = `${String(Math.floor(back / 2)).padStart(2, '0')}:${back % 2 ? '30' : '00'}`;
+      const shown = dates.querySelector('[name=backTime]');
+      if (shown) shown.value = draft.backTime;
+    }
+
+    async function loadTowns() {
+      towns ??= (await ask('towns')).towns ?? null;
+      if (towns === null) return;
+      if (!draft.isChosen) draft.town = guessTown(draft.destination);       // typed before the list was here
+      fillTowns(town);
+      townChanged();
+    }
+
     const times = () => ({
       type: draft.type,
+      town: draft.town,
       leave: forC(draft.date, draft.time),
       back: forC(draft.type === 'Day' ? draft.date : draft.backDate, draft.backTime),
     });
@@ -201,6 +362,8 @@ export function studentPage(place, refresh) {
         h('small', {}, type.why ? h('em', {}, type.why) : `${typeof about[type.name] === 'string' ? about[type.name] : about[type.name](data)} ${type.decider} decides.`))));
 
     drawDates();
+    townChanged();
+    loadTowns();
     return h('form', {
       class: 'slip original',
       onsubmit: (event) => {
@@ -223,7 +386,8 @@ export function studentPage(place, refresh) {
       h('p', { class: 'who' }, data.me.name),
       h('p', { class: 'id' }, `${data.me.id}, ${data.me.hall}`),
       h('fieldset', { class: 'choices' }, h('legend', {}, 'What kind of exeat?'), choices),
-      field('Where are you going?', input('destination', { type: 'text', maxlength: 50, autocomplete: 'off' })),
+      field('Where are you going?', destination),
+      h('label', { class: 'field' }, h('span', {}, 'Nearest town'), town, howFar),
       field('Why?', input('reason', { type: 'text', maxlength: 100, autocomplete: 'off' })),
       dates,
       answer,
@@ -250,7 +414,7 @@ export function studentPage(place, refresh) {
       'Returned late': `Back ${back}, ${e.late} late.`,
     }[e.status];
     return h('article', { class: 'stub' },
-      h('p', {}, h('b', {}, e.destination), serial(e.id)),
+      h('p', {}, h('b', {}, goingTo(e)), serial(e.id)),
       h('p', {}, `${e.type} exeat, ${whenIn(e.leaveAt)}`),
       h('p', { class: ['Refused', 'Returned late'].includes(e.status) ? 'badline' : '' }, detail));
   }
@@ -286,9 +450,14 @@ export function studentPage(place, refresh) {
         keep(main, [rest], application, () => 'form');
       }
       lastStatus = status;
+      showRoad(open, data.me, data.guardian);
       const finished = data.exeats.filter((e) => !OPEN.includes(e.status));
       pastTitle.hidden = finished.length === 0;
       keep(past, finished, stub);
+      mine = open?.id;
+    },
+    moved(ids) {
+      if (ids.includes(mine)) refreshCalmly();
     },
   };
 }

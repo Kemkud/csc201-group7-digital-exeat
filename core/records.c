@@ -10,6 +10,7 @@
 #include "auth.h"
 #include "rules.h"
 #include "storage.h"
+#include "trail.h"
 
 /* ---- Finding. Each function returns a position in a list, or -1 for nobody. ---- */
 
@@ -53,6 +54,18 @@ int findExeat(const Records *r, int id)
         }
     }
     return -1;
+}
+
+/* Finds one of a student's own exeats. Returns NULL if it belongs to somebody else. */
+Exeat *findOwnExeat(Records *r, const Student *s, int id)
+{
+    int i = findExeat(r, id);
+
+    if (i == -1 || strcmp(r->exeats[i].matric, s->matric) != 0)
+    {
+        return NULL;
+    }
+    return &r->exeats[i];
 }
 
 /* Returns 1 if a hall has a warden, or 0 if it has none. */
@@ -216,6 +229,10 @@ int removeStudent(Records *r, const char *matric)
         {
             r->exeats[kept] = r->exeats[j];
             kept++;
+        }
+        else
+        {
+            deleteTrail(r->exeats[j].id);
         }
     }
     r->exeatCount = kept;
