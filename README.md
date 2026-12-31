@@ -8,7 +8,7 @@ Digital passes in place of paper exeat booklets. A student asks on a phone, and 
 
 ![The pages of the student, the hostel, Student Affairs, the main gate and the guardian side by side](screenshots/01-five-pages.png)
 
-The project shows the Week 8 topic, Functions and Modular Program Design. Every rule is a C function that is written once, and two programs use it: the website and a program for the terminal. The project is split into [16 parts](#the-16-parts), one for each member of the group.
+The project shows the Week 8 topic, Functions and Modular Program Design. Every rule is a C function that is written once, and two programs use it: the website and a program for the terminal. The project is split into [17 parts](#the-17-parts), one for each member of the group.
 
 This is a class project. It is not an official website of the university, and every person in it is made up.
 
@@ -237,7 +237,7 @@ Never put a key in a file of this repository.
 - The 48 hours of notice, the one home exeat a month and the 10 requests a day are our starting values, not the university's rules. Change them in `core/models.h`.
 - A real launch needs the agreement of Student Affairs, the students and their guardians, because the site would hold personal details and locations.
 
-## The 16 parts
+## The 17 parts
 
 Each member of the group explains one part.
 
@@ -258,7 +258,8 @@ Each member of the group explains one part.
 | 13 | Why modularity matters | `core/tracking.c`: a new feature in files of its own; `core/records.c`: `addStudent()` |
 | 14 | Code reuse | `core/notify.c`: `sendNotice()`; `core/auth.c`: `checkLogin()` |
 | 15 | How modularity and code reuse work together | `core/journey.c`: `readJourney()`, used by `terminal/roadmap.c` and by `web/c/map.c` |
-| 16 | Testing, hosting, limits and conclusion | `tests/test_core.c`; `core/status.c`: `updateStatuses()` |
+| 16 | Testing, hosting and limits | `tests/test_core.c`, `tests/test_web.c` |
+| 17 | Functions that work together, and the conclusion | `core/status.c`: `changesAt()`, `updateStatuses()` |
 
 ## Credit
 
