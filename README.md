@@ -250,7 +250,7 @@ Each member of the group explains one part.
 | 5 | Defining a function | `core/gate.c`: `makePin()`, `findByPin()` |
 | 6 | Declaring, defining and calling a function | `core/gate.h` and `core/gate.c`: `letOut()`, `letIn()` |
 | 7 | Parameters | `core/rules.c`: `checkStanding()`, `checkEligibility()` |
-| 8 | Arguments, and how they differ from parameters | `core/approval.c`: `canDecide()`, `approveExeat()`; `core/tracking.c`: `measure()` |
+| 8 | Arguments, and how they differ from parameters | `core/approval.c`: `whoseTurn()`, `canDecide()`, `approveExeat()`; `core/tracking.c`: `measure()` |
 | 9 | Return types int and char | `terminal/input.c`: `readInt()`, `askYesNo()` |
 | 10 | Return types float and double | `core/reports.c`: `onTimeRate()`; `core/roads.c`: `kmBetween()` |
 | 11 | Return type void | `terminal/screen.c`: `printTitle()`, `printStatus()`, `printQr()` |
