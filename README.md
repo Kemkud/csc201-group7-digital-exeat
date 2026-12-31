@@ -2,29 +2,52 @@
 
 **CSC 201: Computer Programming (C), Group 7, Fountain University, Osogbo**
 
-Digital passes in place of paper exeat booklets. Students ask on their phones, a hall warden or Student Affairs answers, the guardian is told, and security scans one code at the gate.
+Digital passes in place of paper exeat booklets. Students ask on their phones, a hall warden or Student Affairs answers, the guardian is told, and security scans one code at the gate. While a student is away, the guardian and Student Affairs can follow the trip on a map.
 
 **Try it: <https://digital-exeat.businesskemkud2000.workers.dev>**
 
-![The student, the warden, Student Affairs and the gate side by side](screenshots/01-four-pages.png)
+![The pages of the student, the warden, the gate, Student Affairs and the guardian side by side](screenshots/01-five-pages.png)
 
-The project shows the Week 8 topic, Functions and Modular Program Design. Every rule is a C function that is written once, and two programs use it: the website and a program for the terminal. The [16 group members](#group-members) each explain one part.
+The project shows the Week 8 topic, Functions and Modular Program Design. Every rule is a C function that is written once, and two programs use it: the website and a program for the terminal. The project is split into [16 parts](#the-16-parts), one for each member of the group.
 
 This is a class project. It is not an official website of the university, and every person in it is made up.
 
 ## What it does
 
-- Opens a different page for students, hall wardens, Student Affairs and security.
+- Opens a different page for students, hall wardens, Student Affairs, security and guardians.
 - Blocks a student who is on academic or disciplinary hold before a request can be sent.
 - Creates a PIN and a QR code when a request is approved. One code covers one trip: out once, back once.
 - Tells the guardian about the approval, the exit, the return and a missed return time.
 - Records the exact time of every exit and return, and which officer recorded it.
 - Flags a late student by itself, even when nobody is using the site. Coming back late puts the student on hold.
+- Draws the road map of every trip, with the time at each stop on the way there and on the way back.
+- Shows Student Affairs all the students who are away on one live map, and shows each guardian their own student.
+- Warns when a student can no longer be back in time, before the student is late.
 - Lets a student who is out ask for more time.
 - Blocks home exeats on closed dates, such as exam weeks.
 - Updates every open page at once. The pass appears on the student's phone the moment it is approved.
 - Shows the pass without a network, because the gate may be far from the Wi-Fi.
 - Gives Student Affairs a report that opens in Excel.
+
+## Following a trip
+
+![Student Affairs sees every student who is away on one map](screenshots/09-map-of-everybody.png)
+
+1. The request names the nearest town. The program knows the road from the school to 87 towns, with the stops on the way. It refuses a trip that is too short for the road.
+2. On the pass, the student presses **Share my location**.
+3. At the gate, the guardian gets a message with a private link to the trip.
+4. The phone sends its place about once a minute. A C function finds the nearest point of the road, so the program knows how many km the student has done, which stops are behind, and when to expect the student.
+5. The map and the road map move on every open page. The guardian gets a message when the student arrives.
+
+A phone that cannot find its place is no problem. The student chooses a stop on the road and says "I am here".
+
+The location is private:
+
+- It is recorded only between the gate and the return, and only while the student shares it. The student can stop at any time.
+- Only the student, the guardian with the link, and Student Affairs can see it. Wardens and security cannot.
+- The guardian's link closes a day after the return. Every place is deleted a week after the return.
+
+**What a website cannot do.** A browser reads the location only while the page is open and the screen is on. The page keeps the screen on by itself. When the student locks the phone or opens another app, the map keeps the last place and its time, and goes on when the page is open again. Only an installed app could follow a locked phone.
 
 ## The practice copy
 
@@ -34,14 +57,18 @@ Its clock can be moved forward. That is how a trip of three days, or a late retu
 
 ## Live demonstration
 
-1. Open the site and choose **Try it with made-up students**. On a laptop, all four pages are next to each other.
-2. As Aisha, fill in a **day exeat** and send it. The request appears on the warden's page without reloading.
-3. Approve it as the warden. The pass appears on Aisha's page.
-4. Type her PIN at the gate and let her out. To use phones as well, choose **Add a phone** and scan the pass with the gate's camera.
-5. Choose **1 day later**. Aisha is flagged as overdue on the page of Student Affairs.
-6. Let her in with the same PIN. The return is late, so she goes on hold.
-7. Type the PIN a third time. It is refused.
-8. Play Tunde Ojo and try to ask for a day exeat. He is on hold, so the form does not let him.
+1. Open the site and choose **Try it with made-up students**. On a laptop, all five pages are next to each other.
+2. Look at Kunle on the page of Student Affairs. He cannot be back in time, so the program says so before he is late.
+3. As Aisha, ask for a **day exeat** to Ilorin. The request appears on the warden's page without reloading.
+4. Approve it as the warden. The pass appears on Aisha's page. Press **Share my location** there.
+5. Type her PIN at the gate and let her out. To use phones as well, choose **Add a phone** and scan the pass with the gate's camera.
+6. Open the link in the message on the guardian's page.
+7. Choose **Play the trip**. The clock runs fast, and Aisha travels on the map of Student Affairs and on the guardian's page until she arrives. Choose it again to bring her back to the gate.
+8. Let her in with the same PIN. Then type the PIN a third time. It is refused.
+9. By now Kunle is overdue. At the gate, choose **Lost PIN?**, type his matric number `MTH/24/0019` and let him in. The return is late, so he goes on hold.
+10. Play Tunde Ojo and try to ask for a day exeat. He is on hold, so the form does not let him.
+
+After 17:00 there is no time left for Ilorin on the same day. Choose a nearer town, such as Ikirun.
 
 If the internet fails, show the same steps in the terminal version.
 
@@ -50,8 +77,10 @@ If the internet fails, show the same steps in the terminal version.
 You need a C compiler such as gcc. Open a terminal in this folder and type:
 
 ```
-gcc -std=c99 core/*.c terminal/*.c lib/*.c -o exeat
+gcc -std=c99 core/*.c terminal/*.c lib/*.c -lm -o exeat
 ```
+
+`-lm` adds the mathematics library, for `sqrt()` and `cos()`.
 
 Then start the program:
 
@@ -77,9 +106,9 @@ The first time, the program fills itself with made-up people. All of them have t
 
 To start again, delete the text files in the `data` folder.
 
-![The student's pass in the terminal](screenshots/12-terminal-pass.png)
+![The student's pass in the terminal](screenshots/16-terminal-pass.png)
 
-The [screenshots](screenshots) folder has 13 pictures of the software and 6 of the source code.
+The terminal has no map, so it writes the road map in letters. The [screenshots](screenshots) folder has 18 pictures of the software and 7 of the source code.
 
 ## How the program is organised
 
@@ -90,7 +119,8 @@ The [screenshots](screenshots) folder has 13 pictures of the software and 6 of t
 | `web/c` | The part in C that answers the web pages |
 | `web/public` | The web pages: HTML, CSS and JavaScript |
 | `web/worker.js` | The host. It receives requests, keeps the files and sends messages. |
-| `lib` | Two free libraries: QR codes and SHA-256 |
+| `web/public/lib` | Two free libraries for the web pages: the map and the QR scanner |
+| `lib` | Two free libraries in C: QR codes and SHA-256 |
 | `tests` | Two programs that check the others |
 
 The files in `core`:
@@ -106,13 +136,18 @@ The files in `core`:
 | `records.c` | Finds, adds and changes people and closed dates |
 | `reports.c` | Totals, and the file for Excel |
 | `notify.c` | Messages to guardians |
+| `towns.c` | The table of 87 towns, and the road to each of them |
+| `roads.c` | Builds a road from the table and measures distances |
+| `trail.c` | The places where a student has been on one trip |
+| `journey.c` | How far a student is, and the time at every stop of the road map |
+| `tracking.c` | The rules about a student's location |
 | `auth.c` | Protects and checks passwords |
 | `storage.c` | Turns records into text files and back |
 | `dates.c`, `text.c`, `answers.c` | Dates, safe copying of text, and the sentences for every answer |
-| `sample.c` | The made-up people |
-| `platform.h` | Three functions that differ between a computer and a website |
+| `sample.c`, `pretend.c` | The made-up people, and their made-up phones |
+| `platform.h` | Four functions that differ between a computer and a website |
 
-`platform.h` is what makes one core fit two programs. It declares `readFile()`, `writeFile()` and `randomBytes()`. They are defined once in `terminal/platform.c` and once in `web/c/platform.c`, and the other files never know which version is running.
+`platform.h` is what makes one core fit two programs. It declares `readFile()`, `writeFile()`, `deleteFile()` and `randomBytes()`. They are defined once in `terminal/platform.c` and once in `web/c/platform.c`, and the other files never know which version is running.
 
 A browser cannot run C by itself, so `web/build.sh` compiles the C code to WebAssembly (`web/exeat.wasm`), which the host can run.
 
@@ -120,21 +155,21 @@ A browser cannot run C by itself, so `web/build.sh` compiles the C code to WebAs
 
 | Topic | Example |
 | --- | --- |
-| Library functions | `printf()`, `strcmp()`, `toupper()`, `time()`, `qsort()` |
+| Library functions | `printf()`, `strcmp()`, `toupper()`, `time()`, `qsort()`, `sqrt()`, `cos()` |
 | Declaration, definition and call | `letOut()` is declared in `gate.h`, defined in `gate.c`, and called by the terminal menu and by the website |
 | Parameters and arguments | `sendNotice(r, s, message, now)` receives a different student and message each time |
-| Return types | `int checkEligibility()`, `float onTimeRate()`, `double hoursLate()`, `char askYesNo()`, `void printTitle()` |
+| Return types | `int checkEligibility()`, `float onTimeRate()`, `double kmBetween()`, `char askYesNo()`, `void printTitle()` |
 | Modularity | Each `.c` file has one job and a `.h` file that declares its functions |
-| Code reuse | `sendNotice()` is written once and called from six places. The whole `core` folder is used by two programs. |
+| Code reuse | `sendNotice()` is written once and called from seven places. The whole `core` folder is used by two programs. |
 
 ## Tests
 
 ```
-gcc -std=c99 core/*.c lib/*.c terminal/platform.c tests/test_core.c -o test_core
-gcc -std=c99 core/*.c lib/*.c web/c/*.c tests/test_web.c -o test_web
+gcc -std=c99 core/*.c lib/*.c terminal/platform.c tests/test_core.c -lm -o test_core
+gcc -std=c99 core/*.c lib/*.c web/c/*.c tests/test_web.c -lm -o test_web
 ```
 
-Run both from this folder. They should end with `179 checks passed, 0 failed.` and `72 checks passed, 0 failed.` The second one also sends 20,000 random requests to prove that strange input cannot crash the site. GitHub runs both after every change, on Windows and Linux.
+Run both from this folder. They should end with `266 checks passed, 0 failed.` and `111 checks passed, 0 failed.` The second one also sends 20,000 random requests to prove that strange input cannot crash the site. GitHub runs both after every change, on Windows and Linux.
 
 ## Host it
 
@@ -163,30 +198,34 @@ Never put a key in a file of this repository.
 ## Limits
 
 - It holds 500 students and 2,500 exeats. The numbers are in `core/models.h`.
+- Location sharing works only while the student's page is open, as explained [above](#following-a-trip).
+- Expected times assume that a bus makes 50 km in an hour. The number is `BUS_SPEED` in `core/models.h`. The roads are simplified, so a distance can be a few percent off.
 - Email and SMS were tested with a stand-in for each service, not with a real account.
 - The 48 hours of notice and the one home exeat a month are our starting values, not the university's rules. Change them in `core/models.h`.
-- A real launch needs the agreement of Student Affairs, because the site would hold personal details of students and guardians.
+- A real launch needs the agreement of Student Affairs, the students and their guardians, because the site would hold personal details and locations.
 
-## Group members
+## The 16 parts
 
-| No. | Name | Topic | Code to explain |
-| --- | --- | --- | --- |
-| 1 | | The exeat problem, the four users and the website | `terminal/main.c`: `main()`, `logIn()` |
-| 2 | | What a function is, and why we use them | `core/dates.c`: `timeNow()`, `sameDay()`, `formatHours()` |
-| 3 | | Library functions | `core/text.c`: `copyText()`, `toUpperText()` |
-| 4 | | User-defined functions, with the calculator practical | `core/requests.c`: `applyForExeat()`, `cancelExeat()` |
-| 5 | | Defining a function | `core/gate.c`: `makePin()`, `findByPin()` |
-| 6 | | Declaring, defining and calling a function | `core/gate.h` and `core/gate.c`: `letOut()`, `letIn()` |
-| 7 | | Parameters | `core/rules.c`: `checkStanding()`, `checkEligibility()` |
-| 8 | | Arguments, and how they differ from parameters | `core/approval.c`: `canDecide()`, `approveExeat()`, `refuseExeat()` |
-| 9 | | Return types int and char | `terminal/input.c`: `readInt()`, `askYesNo()` |
-| 10 | | Return types float and double | `core/reports.c`: `onTimeRate()`; `core/rules.c`: `hoursLate()` |
-| 11 | | Return type void | `terminal/screen.c`: `printTitle()`, `printStatus()`, `printQr()` |
-| 12 | | What modularity is | `core/models.h`, `core/platform.h`: how one core fits two programs |
-| 13 | | Why modularity matters | `core/records.c`: `addStudent()`, `editStudent()`, `setHold()` |
-| 14 | | Code reuse | `core/notify.c`: `sendNotice()`; `core/auth.c`: `checkLogin()` |
-| 15 | | How modularity and code reuse work together | `core/storage.c`: `saveExeats()`, `loadExeats()`; `web/c/actions.c`: the table of actions |
-| 16 | | Testing, hosting, limits and conclusion | `tests/test_core.c`; `core/status.c`: `updateStatuses()` |
+Each member of the group explains one part.
+
+| Part | Topic | Code to explain |
+| --- | --- | --- |
+| 1 | The exeat problem, the five users and the website | `terminal/main.c`: `main()`, `logIn()` |
+| 2 | What a function is, and why we use them | `core/dates.c`: `timeNow()`, `sameDay()`, `formatHours()` |
+| 3 | Library functions | `core/text.c`: `copyText()`, `toUpperText()` |
+| 4 | User-defined functions, with the calculator practical | `core/requests.c`: `applyForExeat()`, `cancelExeat()` |
+| 5 | Defining a function | `core/gate.c`: `makePin()`, `findByPin()` |
+| 6 | Declaring, defining and calling a function | `core/gate.h` and `core/gate.c`: `letOut()`, `letIn()` |
+| 7 | Parameters | `core/rules.c`: `checkStanding()`, `checkEligibility()` |
+| 8 | Arguments, and how they differ from parameters | `core/approval.c`: `canDecide()`, `approveExeat()`; `core/tracking.c`: `notePlace()` |
+| 9 | Return types int and char | `terminal/input.c`: `readInt()`, `askYesNo()` |
+| 10 | Return types float and double | `core/reports.c`: `onTimeRate()`; `core/roads.c`: `kmBetween()` |
+| 11 | Return type void | `terminal/screen.c`: `printTitle()`, `printStatus()`, `printQr()` |
+| 12 | What modularity is | `core/models.h`, `core/platform.h`: how one core fits two programs |
+| 13 | Why modularity matters | `core/tracking.c`: a new feature in files of its own; `core/records.c`: `addStudent()` |
+| 14 | Code reuse | `core/notify.c`: `sendNotice()`; `core/auth.c`: `checkLogin()` |
+| 15 | How modularity and code reuse work together | `core/journey.c`: `readJourney()`, used by `terminal/roadmap.c` and by `web/c/map.c` |
+| 16 | Testing, hosting, limits and conclusion | `tests/test_core.c`; `core/status.c`: `updateStatuses()` |
 
 ## Credit
 
@@ -194,3 +233,6 @@ Never put a key in a file of this repository.
 - [SHA-256](https://github.com/B-Con/crypto-algorithms) by Brad Conte (public domain), in `lib`
 - [jsQR](https://github.com/cozmo/jsQR) by Cosmo Wolfe (Apache License 2.0), which reads the QR code in the camera picture
 - [Archivo](https://github.com/Omnibus-Type/Archivo) by Omnibus-Type (SIL Open Font License), the typeface
+- [Leaflet](https://leafletjs.com) by Volodymyr Agafonkin and others (BSD 2-Clause License), which draws the map
+- [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, for the map and the roads. The table in `core/towns.c` is made from their data, so it falls under the Open Database License. We measured the roads with [OSRM](https://project-osrm.org), on the server of FOSSGIS.
+- [GeoNames](https://www.geonames.org) (CC BY 4.0), for the positions of the towns
