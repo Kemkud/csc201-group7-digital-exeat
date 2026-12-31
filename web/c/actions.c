@@ -214,6 +214,17 @@ static int doDecideMore(Request *q)
 
 /* ---- Security at the gate ---- */
 
+/* Answers the gate, with the time that was written down. The stamp on the page shows it. */
+static int replyWithTime(int answer, const char *done, time_t when)
+{
+    jsonOpen(NULL, '{');
+    jsonYesNo("ok", answer == ALLOWED);
+    jsonText("message", answer == ALLOWED ? done : answerText(answer));
+    jsonNumber("when", (double)when);
+    jsonClose('}');
+    return 200;
+}
+
 /* Finds a pass by PIN or by matric number, and says what may be done with it. */
 static int doLook(Request *q)
 {
@@ -241,7 +252,7 @@ static int doLook(Request *q)
 
 static int doOut(Request *q)
 {
-    return reply(letOut(q->r, getNumber("id"), q->staff, q->now), "Exit recorded.");
+    return replyWithTime(letOut(q->r, getNumber("id"), q->staff, q->now), "Exit recorded.", q->now);
 }
 
 static int doIn(Request *q)
@@ -261,7 +272,7 @@ static int doIn(Request *q)
             sprintf(message, "Return recorded, %s late. The student is now on hold.", late);
         }
     }
-    return reply(answer, message);
+    return replyWithTime(answer, message, q->now);
 }
 
 /* ---- Student Affairs ---- */

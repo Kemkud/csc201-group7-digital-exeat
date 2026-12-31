@@ -85,7 +85,7 @@ button, input, select { font: inherit; color: inherit; letter-spacing: inherit; 
 }
 .head > :is(b, h1) { font-size: 1.25rem; font-weight: 800; font-stretch: 80%; white-space: nowrap; }
 
-main { flex: 1; padding: 1.25rem 1rem 2.5rem; }
+main { flex: 1; padding: 1.25rem 1rem 2.5rem; overflow-x: clip; }  /* a landing stamp is large at first, and must not make a phone's page wider */
 main > * { max-width: 68rem; margin-inline: auto; }
 
 .foot { padding: 1rem 1rem 1.5rem; font-size: .8125rem; font-stretch: 90%; color: var(--soft); }
@@ -476,7 +476,7 @@ td:nth-child(n + 3), th:nth-child(n + 3) { text-align: right; padding-right: 0; 
 
 /* ---- The first page ---- */
 
-.home main { padding-top: 2rem; overflow-x: clip; }
+.home main { padding-top: 2rem; }
 .hero { display: grid; gap: 2.5rem; align-items: center; }
 .pitch { display: grid; gap: 1.25rem; max-width: 30rem; }
 .pitch h1 { font-size: clamp(2.5rem, 1.6rem + 4.2vw, 4.25rem); font-weight: 800; font-stretch: 80%; line-height: .98; letter-spacing: -.01em; }

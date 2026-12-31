@@ -3,7 +3,7 @@
  * The page for security at the main gate: scan the QR code or type the PIN, check the
  * ID card, then let the student out or in. This is the yellow copy.
  */
-import { ask, clockTime, dayName, field, goingTo, h, keep, lines, lock, now, say, serial, stamp, when } from './ui.js';
+import { ask, clockTime, dayName, field, goingTo, h, keep, lines, lock, say, serial, stamp, when } from './ui.js';
 
 export function gatePage(place, refresh, hold) {
   const desk = h('div', { class: 'column' });
@@ -185,7 +185,7 @@ export function gatePage(place, refresh, hold) {
         const answer = await ask(can, { id: e.id });
         if (answer.ok) {
           const word = can === 'out' ? 'Out' : e.late ? 'Returned late' : 'Returned';
-          advice.replaceWith(h('div', { class: 'signed', role: 'status' }, h('p', { class: 'big' }, answer.message), stamp(word, clockTime(now()), true)));
+          advice.replaceWith(h('div', { class: 'signed', role: 'status' }, h('p', { class: 'big' }, answer.message), stamp(word, clockTime(answer.when), true)));
           buttons.replaceChildren(h('button', { class: 'button big', onclick: start }, 'Next student'));
           focusFirst();
         } else {

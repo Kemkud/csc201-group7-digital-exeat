@@ -30,6 +30,7 @@ export function studentPage(place, refresh) {
   const past = h('div', { class: 'stubs' });
   const pastTitle = h('h2', {}, 'Earlier exeats');
   const draft = {};                                 // what is typed in the form so far
+  let renewTimes = null;                            // puts new times in the form
   let lastStatus = null;                            // to see when the answer has just changed
   let mine = 0;                                     // the number of the open exeat
   const refreshCalmly = calmly(refresh, copy === null ? 15000 : 1000);
@@ -243,12 +244,13 @@ export function studentPage(place, refresh) {
     });
   }
 
+  /* True when the page stayed open so long that the time to leave in the form has passed. */
+  const isOld = () => !draft.isDated && `${draft.date} ${draft.time}` < `${dateValue(now())} ${clockTime(now())}`;
+
   function application(data) {
     if (!draft.type) {
       Object.assign(draft, { type: data.types.find((type) => !type.why)?.name ?? 'Day', destination: '', town: '', isChosen: false, reason: '' });
       suggestTimes();
-    } else if (!draft.isDated && draft.date < data.today) {
-      suggestTimes();                               // the page was open overnight
     }
     if (data.types.find((type) => type.name === draft.type).why) draft.type = data.types.find((type) => !type.why)?.name ?? draft.type;
 
@@ -369,6 +371,12 @@ export function studentPage(place, refresh) {
         h('b', {}, `${type.name} exeat`),
         h('small', {}, type.why ? h('em', {}, type.why) : `${typeof about[type.name] === 'string' ? about[type.name] : about[type.name](data)} ${type.decider} decides.`))));
 
+    renewTimes = () => {
+      suggestTimes();
+      drawDates();
+      townChanged();
+    };
+
     drawDates();
     townChanged();
     loadTowns();
@@ -455,7 +463,8 @@ export function studentPage(place, refresh) {
         keep(main, [{ ...open, data: shared }], pass, () => 'pass');
       } else {
         const { exeats, now: time, ...rest } = data;
-        keep(main, [{ ...rest, today: dateValue(time) }], application, () => 'form');
+        keep(main, [rest], application, () => 'form');
+        if (isOld()) renewTimes();
       }
       lastStatus = status;
       showRoad(open, data.me, data.guardian);

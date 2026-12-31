@@ -68,6 +68,7 @@ function showClosed(message) {
 /* ---- Practice copies: the guardian's phone, with the messages on it ---- */
 
 const played = new URLSearchParams(location.search).get('of');      // the student whose guardian is played
+const isInbox = played !== null && key === '';
 const phoneAddress = `/track?${new URLSearchParams({ copy: copy ?? '', of: played ?? '' })}`;
 
 async function showPhone() {
@@ -92,7 +93,8 @@ const refreshNow = calmly(refresh, 300);
 const refreshSoon = calmly(refresh, copy === null ? 5000 : 250);
 
 function hear(news) {
-  if (!isWatching && played !== null) showPhone();
+  if (isInbox) showPhone();
+  else if (!isWatching) return;                     // the link has closed, and the page keeps saying so
   else if (news === 'open' || news === 'changed') refreshNow();
   else if (news.split(' ').includes(String(exeat))) refreshSoon();
 }
@@ -101,9 +103,9 @@ async function start() {
   isWatching = key !== '';
   if (isWatching && played !== null) header.replaceChildren(h('h1', {}, 'Guardian'), h('a', { href: phoneAddress }, 'Back to the messages'));
   if (isWatching) await refresh();
-  else if (played !== null) await showPhone();
+  else if (isInbox) await showPhone();
   else showClosed('This page needs the whole link from the message.');
-  if (isWatching || played !== null) listen(hear, () => isWatching || played !== null, copy === null ? key : null);
+  if (isWatching || isInbox) listen(hear, () => isWatching || isInbox, copy === null ? key : null);
 }
 
 /* On the practice stage, a tap on the link in a message opens the trip in the same place. */

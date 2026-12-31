@@ -357,7 +357,7 @@ export function affairsPage(place, refresh, hold) {
     return async () => {
       const answer = await ask('messages');
       if (!answer.ok) return;
-      list.show(answer.messages, (message) => h('article', { class: 'row message' },
+      list.show(answer.messages.sort((a, b) => b.when - a.when), (message) => h('article', { class: 'row message' },
         h('div', {}, h('b', {}, `Guardian of ${message.student}`), h('p', {}, message.phone, message.email ? `, ${message.email}` : '')),
         h('div', {}, h('p', {}, withLinks(message.text))),
         h('div', { class: 'right' }, h('p', {}, when(message.when)), h('p', { class: message.delivery === 'Failed' ? 'badline' : '' }, words[message.delivery]))),

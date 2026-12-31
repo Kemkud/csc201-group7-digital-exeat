@@ -181,6 +181,8 @@ static void testPractice(void)
 {
     char form[400];
     char pin[7];
+    char left[40];                      /* the time of the exit, as the gate was told */
+    const char *when;
 
     removeFiles();
     check("a practice copy starts", startWebsite(1) == 1);
@@ -219,8 +221,10 @@ static void testPractice(void)
     check("the gate finds the pass", askAs(GATE, form) == 200 && says("\"can\":\"out\"") && says("Aisha Bello"));
     check("the gate does not see the guardian", !says("Mrs Bello"));
     check("the exit is recorded", askAs(GATE, "action=out&id=13") == 200 && isDone());
+    when = strstr(outputPlace(), "\"when\":");
+    snprintf(left, sizeof left, "\"exitTime\":%.10s", when == NULL ? "" : when + 7);
     check("not twice", askAs(GATE, "action=out&id=13") == 200 && !isDone());
-    check("the PIN now lets the student in", askAs(GATE, form) == 200 && says("\"can\":\"in\""));
+    check("the PIN now lets the student in", askAs(GATE, form) == 200 && says("\"can\":\"in\"") && says(left));
 
     snprintf(form, sizeof form, "action=more&id=13&back=%s&why=Traffic", day(0, "19%3A00"));
     check("the student asks for more time", askAs(STUDENT, form) == 200 && isDone());
