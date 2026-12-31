@@ -252,7 +252,8 @@ static int doLook(Request *q)
 
 static int doOut(Request *q)
 {
-    return replyWithTime(letOut(q->r, getNumber("id"), q->staff, q->now), "Exit recorded.", q->now);
+    return replyWithTime(letOut(q->r, getNumber("id"), q->staff, q->now),
+                         "Exit recorded.", q->now);
 }
 
 static int doIn(Request *q)
