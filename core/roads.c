@@ -17,11 +17,14 @@
 static Road road;                   /* the road that was asked for last */
 static const Town *leadsTo = NULL;  /* the town at its end              */
 
-/* Returns the distance between two places in km, in a straight line. */
+/*
+ * Returns the distance between two places in km, in a straight line.
+ * A degree to the east is shorter away from the equator. cos() works out how much.
+ */
 double kmBetween(double lat1, double lng1, double lat2, double lng2)
 {
     double north = (lat2 - lat1) * KM_PER_DEGREE;
-    double east = (lng2 - lng1) * KM_PER_DEGREE * cos(lat1 * PI / 180);     /* narrower away from the equator */
+    double east = (lng2 - lng1) * KM_PER_DEGREE * cos(lat1 * PI / 180);
 
     return sqrt(north * north + east * east);
 }
