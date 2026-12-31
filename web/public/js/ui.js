@@ -170,12 +170,13 @@ export const whenIn = (seconds) => when(seconds).replace(/^(Today|Tomorrow|Yeste
 /* "Today, 10:00 to 16:00", or "Fri 8 Jan, 09:00 to Sun 10 Jan, 18:00" */
 export const fromTo = (from, to) => (dayNumber(from) === dayNumber(to) ? `${when(from)} to ${clockTime(to)}` : `${when(from)} to ${whenIn(to)}`);
 
-/* "2 h 14 min" */
+/* "2 h 14 min", or "2 h" when there are no minutes left */
 export function lengthOf(seconds) {
   const minutes = Math.max(0, Math.round(seconds / 60));
-  const days = Math.floor(minutes / 1440);
-  if (days > 0) return `${days} day${days === 1 ? '' : 's'} ${Math.floor(minutes / 60) % 24} h`;
-  if (minutes >= 60) return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  if (days > 0) return `${days} day${days === 1 ? '' : 's'}${hours % 24 ? ` ${hours % 24} h` : ''}`;
+  if (hours > 0) return `${hours} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
   return `${minutes} min`;
 }
 
