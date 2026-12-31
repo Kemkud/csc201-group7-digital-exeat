@@ -105,12 +105,13 @@ export const byReturn = (a, b) => (b.status === 'Overdue') - (a.status === 'Over
 export function group(title, empty, className = 'slips') {
   const heading = h('h2', {});
   const list = h('div', { class: className });
-  const none = h('p', { class: 'none' }, empty);
+  const none = h('p', { class: 'none' }, 'Opening…');              // until the first answer is here
   const element = h('section', { class: 'group' }, heading, none, list);
   return {
     element,
     show(items, draw, keyOf) {
       heading.textContent = items.length > 0 ? `${title} (${items.length})` : title;
+      none.textContent = empty;
       none.hidden = items.length > 0;
       keep(list, items, draw, keyOf);
     },

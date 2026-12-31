@@ -96,13 +96,13 @@ export function affairsPage(place, refresh, hold) {
   function mapTab() {
     const box = h('div', { class: 'map', role: 'region', 'aria-label': 'Map of the students who are out' });
     const search = h('input', { type: 'search', placeholder: 'Name, matric number or town', oninput: draw });
-    const bar = h('div', { class: 'bar' }, field('Search', search));
+    const bar = h('div', { class: 'bar', hidden: true }, field('Search', search));
     const list = group('On a trip', 'Every student is on campus.', 'rows trips');
     const everybody = h('div', {}, bar, list.element);
     const one = h('div', { class: 'onetrip' });
     const desk = h('div', { class: 'mapdesk' }, box, h('div', { class: 'mapside' }, everybody, one));
     let map = null;
-    let trips = [];
+    let trips = null;                               // everybody who is out, once the server has said it
     let trip = null;                                // the chosen one, with its road map
     let chosen = 0;                                 // the number of its exeat, or 0 for everybody
     let isOpen = true;
@@ -136,6 +136,7 @@ export function affairsPage(place, refresh, hold) {
     }
 
     function draw() {
+      if (trips === null) return;
       const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
       const found = trips.filter((t) => words.every((word) => `${t.name} ${t.matric} ${t.hall} ${t.destination} ${t.journey?.town}`.toLowerCase().includes(word)));
       everybody.hidden = chosen !== 0;
